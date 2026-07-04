@@ -1,0 +1,1897 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>crowdfunding.az — демо платформы: роли и бизнес-процессы</title>
+<meta name="description" content="Демо краудлендинговой и краудинвестинговой платформы для Азербайджана. Три роли: инвестор, заёмщик, работник платформы. Полный цикл: заявка → скоринг → размещение → инвестиция → график платежей." />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+<style>
+/* ============================================================
+   crowdfunding.az — DEMO. Дизайн-система по док №8 (Финтех 2026).
+   Тёмная тема, Inter, семантическая палитра, bento-карточки.
+   Единый самодостаточный файл. Состояние — в памяти сессии.
+   ============================================================ */
+:root{
+  --bg-deep:#F4F7FB; --bg-navy:#1E3A8A; --surface:#FFFFFF; --surface-2:#EEF3FA;
+  --border:#DCE4EF; --surface-light:#E3EEF3; --accent-blue:#5489AD; --track:#E3EAF4;
+  --cta:#0EA5E9; --cta-hover:#0284C7; --positive:#059669; --critical:#DC2626; --warn:#D97706;
+  --debt:#0EA5E9; --equity:#8B5CF6;
+  --text:#0F172A; --text-dim:#51607A; --text-mut:#8494AC;
+  --radius:16px; --radius-sm:10px;
+  --shadow:0 4px 16px rgba(15,23,42,.07); --shadow-lg:0 14px 34px rgba(15,23,42,.13);
+  --maxw:1180px;
+  --font:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+html,body{overflow-x:hidden;max-width:100%}
+body{margin:0;font-family:var(--font);color:var(--text);line-height:1.55;-webkit-font-smoothing:antialiased;
+  background:radial-gradient(1200px 600px at 80% -10%,#E6F0FB 0%,transparent 60%),
+             radial-gradient(900px 500px at -10% 10%,#EAF1FA 0%,transparent 55%),var(--bg-deep);}
+a{color:inherit;text-decoration:none}
+button{font-family:inherit;cursor:pointer}
+.wrap{max-width:var(--maxw);margin:0 auto;padding:0 20px}
+.mono{font-variant-numeric:tabular-nums}
+.muted{color:var(--text-dim)}
+.tiny{font-size:12px;color:var(--text-mut)}
+
+/* ---------- Header ---------- */
+header.top{position:sticky;top:0;z-index:50;backdrop-filter:blur(12px);background:rgba(255,255,255,.86);border-bottom:1px solid var(--border)}
+.top-inner{display:flex;align-items:center;gap:16px;height:62px}
+.logo{display:flex;align-items:center;gap:10px;font-weight:800;letter-spacing:-.02em;font-size:18px}
+.logo .dot{width:10px;height:10px;border-radius:50%;background:var(--cta);box-shadow:0 0 12px var(--cta)}
+.logo .demo{font-size:10px;font-weight:700;color:#fff;background:var(--warn);padding:2px 6px;border-radius:6px;letter-spacing:.04em}
+.spacer{flex:1}
+
+/* Role switcher */
+.roleswitch{display:flex;gap:4px;background:var(--surface-2);border:1px solid var(--border);border-radius:12px;padding:4px}
+.roleswitch button{display:flex;align-items:center;gap:8px;border:none;background:transparent;color:var(--text-dim);
+  font-weight:700;font-size:13px;padding:8px 13px;border-radius:9px;transition:.15s}
+.roleswitch button .ri{width:18px;height:18px;border-radius:6px;display:grid;place-items:center;font-size:11px;background:var(--surface)}
+.roleswitch button:hover{color:var(--text)}
+.roleswitch button.active{color:#04121f}
+.roleswitch button.active.investor{background:var(--cta)}
+.roleswitch button.active.issuer{background:var(--warn)}
+.roleswitch button.active.staff{background:var(--positive)}
+.roleswitch button.active .ri{background:rgba(0,0,0,.18)}
+
+.ctx-chip{display:flex;align-items:center;gap:8px;background:var(--surface-2);border:1px solid var(--border);padding:7px 12px;border-radius:10px;font-size:13px}
+.ctx-chip b{font-size:14px}
+.kyc-badge{font-size:11px;color:var(--positive);display:inline-flex;align-items:center;gap:4px}
+
+/* Sub-nav */
+nav.sub{border-bottom:1px solid var(--border);background:rgba(255,255,255,.6)}
+nav.sub .wrap{display:flex;gap:4px;overflow-x:auto}
+nav.sub a{padding:12px 14px;color:var(--text-dim);font-size:14px;font-weight:600;border-bottom:2px solid transparent;white-space:nowrap;transition:.15s}
+nav.sub a:hover{color:var(--text)}
+nav.sub a.active{color:var(--text);border-bottom-color:var(--cta)}
+
+/* ---------- Buttons ---------- */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:1px solid transparent;border-radius:10px;
+  padding:11px 18px;font-weight:700;font-size:14px;transition:.15s;white-space:nowrap}
+.btn.primary{background:var(--cta);color:#04121f}
+.btn.primary:hover{background:var(--cta-hover);transform:translateY(-1px)}
+.btn.ghost{background:transparent;border-color:var(--border);color:var(--text)}
+.btn.ghost:hover{background:var(--surface-2)}
+.btn.pos{background:var(--positive);color:#04121f}
+.btn.pos:hover{filter:brightness(1.08);transform:translateY(-1px)}
+.btn.danger{background:transparent;border-color:rgba(220,38,38,.5);color:var(--critical)}
+.btn.danger:hover{background:rgba(220,38,38,.08)}
+.btn.sm{padding:8px 12px;font-size:13px}
+.btn.block{width:100%}
+.btn:disabled{opacity:.5;cursor:not-allowed;transform:none}
+
+/* ---------- Generic ---------- */
+.section{padding:38px 0}
+.eyebrow{color:var(--cta);font-weight:700;font-size:12px;letter-spacing:.12em;text-transform:uppercase}
+h1,h2,h3{letter-spacing:-.02em;margin:0}
+h1{font-size:40px;line-height:1.08;font-weight:800}
+h2{font-size:26px;font-weight:800}
+h3{font-size:18px;font-weight:700}
+p.lead{font-size:18px;color:var(--text-dim)}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow)}
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;padding:4px 10px;border-radius:999px;border:1px solid var(--border)}
+.pill.debt{color:#0369A1;background:rgba(14,165,233,.12);border-color:rgba(14,165,233,.35)}
+.pill.equity{color:#6D28D9;background:rgba(139,92,246,.12);border-color:rgba(139,92,246,.35)}
+.pill.pos{color:var(--positive);background:rgba(5,150,105,.12);border-color:rgba(5,150,105,.35)}
+.pill.warn{color:var(--warn);background:rgba(217,119,6,.12);border-color:rgba(217,119,6,.35)}
+.pill.crit{color:var(--critical);background:rgba(220,38,38,.10);border-color:rgba(220,38,38,.35)}
+.pill.neu{color:var(--text-dim)}
+
+.progress{height:8px;background:var(--track);border-radius:999px;overflow:hidden;margin-top:10px}
+.progress>i{display:block;height:100%;background:linear-gradient(90deg,var(--cta),var(--positive));border-radius:999px}
+.progress.eq>i{background:linear-gradient(90deg,var(--equity),#c4b5fd)}
+
+/* Scenario banner */
+.scenario{display:flex;align-items:center;gap:14px;background:linear-gradient(135deg,rgba(14,165,233,.12),rgba(139,92,246,.10));
+  border:1px solid var(--border);border-radius:14px;padding:14px 18px;margin:18px 0 4px}
+.scenario .flow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12.5px;color:var(--text-dim)}
+.scenario .flow b{color:var(--text)}
+.scenario .step{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:5px 9px;white-space:nowrap;box-shadow:0 1px 3px rgba(15,23,42,.05)}
+.scenario .arw{color:var(--cta);font-weight:800}
+.scenario .close{margin-left:auto;background:transparent;border:none;color:var(--text-mut);font-size:18px}
+
+/* ---------- Hero (role home) ---------- */
+.hero{padding:44px 0 8px}
+.hero .grid{display:grid;grid-template-columns:1.15fr .85fr;gap:40px;align-items:center}
+.hero h1 span{color:var(--cta)}
+.hero .cta-row{display:flex;gap:12px;margin-top:24px;flex-wrap:wrap}
+.trust-bar{display:flex;gap:26px;margin-top:28px;flex-wrap:wrap}
+.trust-bar .m{display:flex;flex-direction:column}
+.trust-bar .m b{font-size:24px;font-weight:800}
+.trust-bar .m span{font-size:12px;color:var(--text-mut)}
+.hero-visual{display:grid;gap:14px}
+.hero-visual .mini{background:linear-gradient(135deg,var(--surface-2),var(--surface));border:1px solid var(--border);border-radius:14px;padding:16px 18px}
+.hero-visual .mini .row{display:flex;justify-content:space-between;align-items:center}
+
+/* dashboard kpi */
+.acct-row{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.acct{padding:18px}
+.acct span{font-size:12px;color:var(--text-mut)}
+.acct b{font-size:24px;font-weight:800;display:block;margin-top:4px}
+.acct .sub2{font-size:11px;color:var(--text-mut);margin-top:2px}
+
+/* bento explainer */
+.bento{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.bento .card{padding:22px}
+.bento .ico{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;font-size:20px;margin-bottom:12px}
+.bento .ico.debt{background:rgba(14,165,233,.14)}
+.bento .ico.equity{background:rgba(139,92,246,.14)}
+.feat-list{list-style:none;padding:0;margin:12px 0 0}
+.feat-list li{display:flex;gap:10px;padding:7px 0;font-size:13.5px;color:var(--text-dim);border-top:1px solid var(--border)}
+.feat-list li:first-child{border-top:none}
+.feat-list li b{color:var(--text)}
+.feat-list .ck{color:var(--positive)}
+.vs-tag{display:inline-block;font-size:11px;font-weight:700;padding:2px 8px;border-radius:6px;margin-top:4px}
+
+/* compare table */
+.cmp{width:100%;border-collapse:collapse;margin-top:6px;font-size:14px}
+.cmp th,.cmp td{padding:12px 14px;border-bottom:1px solid var(--border);text-align:left}
+.cmp th{font-size:12px;color:var(--text-mut);font-weight:600}
+.cmp td:first-child{color:var(--text-dim);width:32%}
+.cmp .cD{color:#0369A1;font-weight:700}
+.cmp .cE{color:#6D28D9;font-weight:700}
+
+/* law strip */
+.law{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.law .card{padding:16px}
+.law .card b{font-size:19px;display:block}
+.law .card span{font-size:12px;color:var(--text-dim)}
+
+/* ---------- Витрина / offers ---------- */
+.vitrina-head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:16px}
+.offers-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.offer{padding:20px;display:flex;flex-direction:column;gap:12px;transition:.18s;cursor:pointer}
+.offer:hover{transform:translateY(-3px);box-shadow:var(--shadow-lg);border-color:var(--accent-blue)}
+.offer .head{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.offer .co{font-weight:800;font-size:15px}
+.offer .sub{font-size:12px;color:var(--text-mut)}
+.offer .name{font-size:13px;color:var(--text-dim);min-height:34px}
+.offer .stat-row{display:flex;justify-content:space-between}
+.offer .stat{display:flex;flex-direction:column}
+.offer .stat b{font-size:18px;font-weight:800}
+.offer .stat.big b{color:var(--positive)}
+.offer .stat span{font-size:11px;color:var(--text-mut)}
+.offer .foot{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--text-dim)}
+
+/* ---------- Offer detail ---------- */
+.detail{display:grid;grid-template-columns:1.5fr .9fr;gap:24px;align-items:start}
+.detail .panel{padding:24px}
+.kv{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:8px}
+.kv .item{background:var(--surface-2);border:1px solid var(--border);border-radius:12px;padding:12px 14px}
+.kv .item span{font-size:12px;color:var(--text-mut);display:block}
+.kv .item b{font-size:16px}
+.invest-box{position:sticky;top:80px;padding:22px}
+.invest-box .big{font-size:30px;font-weight:800}
+.field{margin-top:14px}
+.field label{font-size:12px;color:var(--text-dim);display:block;margin-bottom:6px}
+.field input,.field select,.field textarea{width:100%;background:var(--surface-2);border:1px solid var(--border);color:var(--text);
+  border-radius:10px;padding:12px 14px;font-size:15px;font-family:inherit}
+.field input:focus,.field select:focus,.field textarea:focus{outline:none;border-color:var(--cta)}
+.secure-note{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--text-mut);margin-top:10px}
+.calc-line{display:flex;justify-content:space-between;font-size:13px;padding:6px 0;color:var(--text-dim)}
+.calc-line b{color:var(--text)}
+.calc-line.total{border-top:1px solid var(--border);margin-top:6px;padding-top:10px;font-size:15px}
+
+/* ---------- Tables ---------- */
+table.tbl{width:100%;border-collapse:collapse;margin-top:8px}
+table.tbl th{text-align:left;font-size:12px;color:var(--text-mut);font-weight:600;padding:10px 12px;border-bottom:1px solid var(--border)}
+table.tbl td{padding:11px 12px;border-bottom:1px solid var(--border);font-size:13.5px;vertical-align:middle}
+table.tbl tr:last-child td{border-bottom:none}
+.empty{text-align:center;padding:40px;color:var(--text-mut)}
+.rowlink{cursor:pointer}
+.rowlink:hover td{background:rgba(255,255,255,.02)}
+
+/* ---------- Forms ---------- */
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.form-grid .full{grid-column:1/-1}
+.type-toggle{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.type-toggle .opt{padding:16px;border-radius:12px;border:1px solid var(--border);background:var(--surface-2);cursor:pointer}
+.type-toggle .opt.sel{border-color:var(--cta);background:rgba(14,165,233,.08)}
+.type-toggle .opt.sel.eq{border-color:var(--equity);background:rgba(139,92,246,.08)}
+.type-toggle .opt b{display:block}
+.type-toggle .opt span{font-size:12px;color:var(--text-dim)}
+
+/* ---------- Staff: scoring ---------- */
+.queue-grid{display:grid;grid-template-columns:1.6fr 1fr;gap:24px;align-items:start}
+.score-panel{padding:22px}
+.gauge{display:flex;align-items:center;gap:18px;margin:6px 0 14px}
+.gauge .ring{width:96px;height:96px;border-radius:50%;display:grid;place-items:center;position:relative;flex:none}
+.gauge .ring .val{font-size:26px;font-weight:800}
+.gauge .ring .lbl{font-size:10px;color:var(--text-mut);position:absolute;bottom:16px}
+.factor{margin:10px 0}
+.factor .fr{display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px}
+.factor .bar{height:7px;background:var(--track);border-radius:999px;overflow:hidden}
+.factor .bar>i{display:block;height:100%;border-radius:999px}
+.checklist{list-style:none;padding:0;margin:8px 0 0}
+.checklist li{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--border);font-size:13.5px}
+.checklist li:first-child{border-top:none}
+.checklist .mk{width:22px;height:22px;border-radius:6px;display:grid;place-items:center;font-size:12px;font-weight:800;flex:none}
+.checklist .mk.ok{background:rgba(16,185,129,.15);color:var(--positive)}
+.checklist .mk.warn{background:rgba(245,158,11,.15);color:var(--warn)}
+.checklist .mk.crit{background:rgba(220,38,38,.12);color:var(--critical)}
+.reco{border-radius:12px;padding:14px 16px;margin-top:14px;font-size:13.5px}
+.reco.ok{background:rgba(16,185,129,.10);border:1px solid rgba(16,185,129,.3)}
+.reco.warn{background:rgba(245,158,11,.10);border:1px solid rgba(245,158,11,.3)}
+.reco.crit{background:rgba(239,68,68,.10);border:1px solid rgba(239,68,68,.3)}
+.kpi-mini{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:18px}
+.kpi-mini .k{background:var(--surface-2);border:1px solid var(--border);border-radius:12px;padding:14px}
+.kpi-mini .k b{font-size:22px;font-weight:800;display:block}
+.kpi-mini .k span{font-size:11px;color:var(--text-mut)}
+
+/* ---------- Schedule ---------- */
+.sched-legend{display:flex;gap:16px;flex-wrap:wrap;font-size:12px;color:var(--text-dim);margin:6px 0 14px}
+.dot-s{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;vertical-align:middle}
+.st-paid{color:var(--positive)}
+.st-up{color:var(--text-dim)}
+.next-pay{display:flex;gap:14px;flex-wrap:wrap}
+.next-pay .np{flex:1;min-width:190px;background:var(--surface-2);border:1px solid var(--border);border-radius:12px;padding:16px}
+.next-pay .np span{font-size:12px;color:var(--text-mut)}
+.next-pay .np b{font-size:20px;font-weight:800;display:block;margin-top:4px}
+
+/* ---------- Modal ---------- */
+.overlay{position:fixed;inset:0;background:rgba(4,10,25,.7);backdrop-filter:blur(4px);display:none;place-items:center;z-index:100;padding:20px}
+.overlay.show{display:grid}
+.modal{width:460px;max-width:100%;padding:26px;max-height:90vh;overflow:auto;animation:pop .18s ease}
+@keyframes pop{from{transform:scale(.96);opacity:0}to{transform:scale(1);opacity:1}}
+.modal h3{margin-bottom:6px}
+.sima{display:flex;align-items:center;gap:12px;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:14px;margin:16px 0}
+.sima .logo-s{width:40px;height:40px;border-radius:10px;background:linear-gradient(135deg,#0EA5E9,#10B981);display:grid;place-items:center;font-weight:800;color:#04121f}
+.spinner{width:18px;height:18px;border:2px solid var(--border);border-top-color:var(--cta);border-radius:50%;animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.success-check{width:56px;height:56px;border-radius:50%;background:rgba(16,185,129,.15);color:var(--positive);display:grid;place-items:center;font-size:28px;margin:0 auto 12px}
+
+/* ---------- Toast ---------- */
+#toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(20px);background:var(--surface-2);border:1px solid var(--border);color:var(--text);padding:12px 18px;border-radius:12px;box-shadow:var(--shadow-lg);opacity:0;transition:.25s;z-index:200;font-size:14px}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+/* ---------- Footer ---------- */
+footer{border-top:1px solid var(--border);padding:26px 0;margin-top:36px;color:var(--text-mut);font-size:13px}
+footer .disc{background:rgba(245,158,11,.07);border:1px solid rgba(245,158,11,.25);border-radius:12px;padding:14px 16px;margin-bottom:16px;color:var(--text-dim);font-size:12px}
+
+/* ---------- Table horizontal scroll (mobile-safe) ---------- */
+.tscroll{width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
+.tscroll table.tbl{min-width:560px}
+.tscroll .cmp{min-width:520px}
+
+/* ---------- Bell / notifications ---------- */
+.bell{position:relative}
+.bell .bbtn{position:relative;width:40px;height:40px;border-radius:10px;border:1px solid var(--border);background:var(--surface-2);display:grid;place-items:center;font-size:18px}
+.bell .bbtn:hover{background:var(--track)}
+.bell .badge{position:absolute;top:-6px;right:-6px;min-width:18px;height:18px;padding:0 4px;border-radius:999px;background:var(--critical);color:#fff;font-size:11px;font-weight:800;display:grid;place-items:center}
+.notif-pop{position:absolute;right:0;top:48px;width:340px;max-width:86vw;background:var(--surface);border:1px solid var(--border);border-radius:14px;box-shadow:var(--shadow-lg);z-index:120;overflow:hidden;display:none}
+.notif-pop.show{display:block}
+.notif-pop .nh{padding:12px 16px;border-bottom:1px solid var(--border);font-weight:700;font-size:14px;display:flex;justify-content:space-between;align-items:center}
+.notif-list{max-height:60vh;overflow:auto}
+.notif-item{padding:12px 16px;border-bottom:1px solid var(--border);cursor:pointer}
+.notif-item:last-child{border-bottom:none}
+.notif-item:hover{background:var(--surface-2)}
+.notif-item.unread{background:rgba(14,165,233,.06)}
+.notif-item .nt{font-weight:700;font-size:13px;display:flex;gap:8px;align-items:center}
+.notif-item .nb{font-size:12px;color:var(--text-dim);margin-top:3px}
+.notif-item .ntime{font-size:11px;color:var(--text-mut);margin-top:4px}
+.notif-empty{padding:26px 16px;text-align:center;color:var(--text-mut);font-size:13px}
+
+/* ---------- Auth (login / register) ---------- */
+.auth-wrap{max-width:460px;margin:36px auto}
+.auth-card{padding:28px}
+.auth-tabs{display:flex;gap:6px;background:var(--surface-2);border:1px solid var(--border);border-radius:12px;padding:5px;margin-bottom:20px}
+.auth-tabs button{flex:1;border:none;background:transparent;color:var(--text-dim);font-weight:700;font-size:14px;padding:9px;border-radius:8px}
+.auth-tabs button.on{background:var(--surface);color:var(--text);box-shadow:0 1px 3px rgba(15,23,42,.08)}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:6px}
+.seg .so{border:1px solid var(--border);background:var(--surface-2);border-radius:10px;padding:12px;cursor:pointer;text-align:center;font-weight:700;font-size:13px}
+.seg .so.on{border-color:var(--cta);background:rgba(14,165,233,.08)}
+.seg .so span{display:block;font-size:11px;color:var(--text-dim);font-weight:500;margin-top:2px}
+.hint{background:var(--surface-2);border:1px solid var(--border);border-radius:10px;padding:10px 12px;font-size:12px;color:var(--text-dim);margin-top:12px}
+
+/* ---------- Compliance stepper (staff) ---------- */
+.stage{display:flex;gap:12px;padding:12px 0;border-top:1px solid var(--border)}
+.stage:first-child{border-top:none}
+.stage .sn{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:800;flex:none}
+.stage .sn.ok{background:rgba(5,150,105,.14);color:var(--positive)}
+.stage .sn.warn{background:rgba(217,119,6,.14);color:var(--warn)}
+.stage .sn.crit{background:rgba(220,38,38,.12);color:var(--critical)}
+.stage .st-title{font-weight:700;font-size:13.5px}
+.stage .st-sub{font-size:12px;color:var(--text-dim);margin-top:2px}
+.legal-note{background:rgba(14,165,233,.06);border:1px solid rgba(14,165,233,.25);border-radius:12px;padding:12px 14px;font-size:12.5px;color:var(--text-dim);margin-top:12px}
+
+/* ---------- Vitrina filter chips ---------- */
+.vfilter{display:flex;gap:8px;margin:2px 0 18px;flex-wrap:wrap}
+.vfilter .chip{padding:8px 14px;border-radius:999px;border:1px solid var(--border);background:var(--surface);color:var(--text-dim);font-weight:600;font-size:13px}
+.vfilter .chip.on{background:var(--text);color:#fff;border-color:var(--text)}
+.offer.done{opacity:.92}
+
+/* ---------- Supervision (staff users) ---------- */
+.status-badge{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:700;padding:3px 9px;border-radius:999px;border:1px solid var(--border)}
+.status-badge.active{color:var(--positive);background:rgba(5,150,105,.10);border-color:rgba(5,150,105,.3)}
+.status-badge.frozen{color:var(--warn);background:rgba(217,119,6,.10);border-color:rgba(217,119,6,.3)}
+.status-badge.blocked{color:var(--critical);background:rgba(220,38,38,.10);border-color:rgba(220,38,38,.3)}
+.timeline{list-style:none;padding:0;margin:8px 0 0}
+.timeline li{position:relative;padding:0 0 16px 22px;border-left:2px solid var(--border);margin-left:6px}
+.timeline li:last-child{border-left-color:transparent;padding-bottom:0}
+.timeline li .dotc{position:absolute;left:-7px;top:2px;width:12px;height:12px;border-radius:50%;background:var(--cta);border:2px solid var(--surface)}
+.timeline li .ta{font-weight:700;font-size:13.5px}
+.timeline li .td{font-size:12.5px;color:var(--text-dim)}
+.timeline li .tt{font-size:11px;color:var(--text-mut);margin-top:2px}
+.cba-note{background:rgba(220,38,38,.05);border:1px solid rgba(220,38,38,.22);border-radius:12px;padding:12px 14px;font-size:12.5px;color:var(--text-dim);margin-top:10px}
+.blocked-screen{max-width:520px;margin:60px auto;text-align:center}
+.blocked-ico{width:70px;height:70px;border-radius:50%;display:grid;place-items:center;font-size:34px;margin:0 auto 14px}
+.status-banner{display:flex;gap:12px;align-items:center;border-radius:14px;padding:14px 18px;margin:18px 0 2px}
+.status-banner.frozen{background:rgba(217,119,6,.08);border:1px solid rgba(217,119,6,.3)}
+.status-banner .sbi{font-size:22px}
+
+/* ---------- Responsive ---------- */
+@media (max-width:980px){
+  .hero .grid,.detail,.queue-grid{grid-template-columns:1fr}
+  .offers-grid{grid-template-columns:1fr 1fr}
+  .bento,.form-grid,.type-toggle{grid-template-columns:1fr}
+  .law,.acct-row,.kpi-mini{grid-template-columns:1fr 1fr}
+  h1{font-size:32px}
+  .roleswitch button span.t{display:none}
+  .invest-box{position:static}
+}
+@media (max-width:760px){
+  .top-inner{flex-wrap:wrap;height:auto;padding:10px 0;gap:10px}
+  .logo{font-size:16px}
+  .roleswitch{order:3;width:100%;justify-content:space-between}
+  .roleswitch button{flex:1;justify-content:center}
+  #ctxChip{order:2}
+  .bell{order:4}
+  .kv{grid-template-columns:1fr}
+  .scenario{flex-direction:column;align-items:flex-start;gap:8px}
+  .scenario .close{position:absolute;top:10px;right:12px}
+  .scenario{position:relative}
+  h1{font-size:28px}
+  h2{font-size:22px}
+  .section{padding:26px 0}
+}
+@media (max-width:620px){
+  .offers-grid,.law,.acct-row,.kpi-mini{grid-template-columns:1fr}
+  .wrap{padding:0 14px}
+  .trust-bar{gap:16px}
+  .trust-bar .m b{font-size:20px}
+  .next-pay .np{min-width:100%}
+  .auth-wrap{margin:20px auto}
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap top-inner">
+    <a href="#" class="logo" id="logoHome"><span class="dot"></span> crowdfunding<span style="color:var(--text-mut)">.az</span> <span class="demo">DEMO</span></a>
+    <div class="spacer"></div>
+    <div class="roleswitch" id="roleSwitch">
+      <button data-role="investor" class="investor"><span class="ri">👤</span><span class="t">Инвестор</span></button>
+      <button data-role="issuer" class="issuer"><span class="ri">🏢</span><span class="t">Заёмщик</span></button>
+      <button data-role="staff" class="staff"><span class="ri">🛡️</span><span class="t">Работник платформы</span></button>
+    </div>
+    <div id="ctxChip"></div>
+    <div class="bell" id="bell"></div>
+  </div>
+</header>
+<nav class="sub"><div class="wrap" id="subnav"></div></nav>
+
+<main id="app"></main>
+
+<footer>
+  <div class="wrap">
+    <div class="disc">
+      ⚠️ Демонстрационный прототип. Не публичная оферта и не действующая платформа. Все компании, лица, проекты и цифры вымышлены.
+      Инвестиции в реальном краудфандинге не покрываются государственным страхованием вкладов; возможна полная потеря капитала.
+      Модель адаптирована под законопроект «О краудфандинге» (Азербайджан, 2026) и надзор ЦБА.
+    </div>
+    <div>crowdfunding.az · Демо-MVP платформы · Три роли и сквозной бизнес-процесс · Валюта: AZN (манат)</div>
+  </div>
+</footer>
+
+<div class="overlay" id="overlay"><div class="card modal" id="modal"></div></div>
+<div id="toast"></div>
+
+<script>
+// ============================================================
+//  crowdfunding.az — DEMO. Ролевая платформа, состояние в памяти.
+//  Роли: investor (инвестор) · issuer (заёмщик/эмитент) · staff (работник).
+//  Сквозной цикл: заявка → скоринг → одобрение → размещение → инвестиция → график платежей.
+// ============================================================
+
+// ---------- Утилиты ----------
+const $ = (s,r=document)=>r.querySelector(s);
+const fmt = n => (Math.round(n*100)/100).toLocaleString('ru-RU',{minimumFractionDigits:0,maximumFractionDigits:2});
+const azn = n => fmt(n)+' ₼';
+const pct = o => Math.min(100,Math.round((o.raised/o.goal)*100));
+const remaining = o => Math.max(0,o.goal-o.raised);
+const uid = p => p+'-'+Math.random().toString(36).slice(2,7).toUpperCase();
+const MONTHS = ['янв','фев','мар','апр','мая','июн','июл','авг','сен','окт','ноя','дек'];
+function dfmt(d){return d.getDate()+' '+MONTHS[d.getMonth()]+' '+d.getFullYear();}
+function addMonths(d,m){const x=new Date(d);x.setMonth(x.getMonth()+m);return x;}
+const TODAY = new Date(2026,6,4); // 4 июля 2026 (демо-дата)
+
+function toast(msg){const t=$('#toast');t.textContent=msg;t.classList.add('show');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('show'),2600);}
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+function relTime(ts){const d=Math.max(0,Date.now()-ts);const m=Math.floor(d/60000);if(m<1)return'только что';if(m<60)return m+' мин назад';const h=Math.floor(m/60);if(h<24)return h+' ч назад';return Math.floor(h/24)+' дн назад';}
+
+// ---------- Хранилище учёток (localStorage с fallback в память) ----------
+const LS_ACC='cf_accounts_v3', LS_SESS='cf_session_v3';
+const _mem={};
+function lsGet(k){try{const v=localStorage.getItem(k);return v?JSON.parse(v):null;}catch(e){return _mem[k]||null;}}
+function lsSet(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){_mem[k]=v;}}
+function seedAccounts(){return [
+  // --- Инвесторы --- (status: active | frozen | blocked — по требованию ЦБА)
+  {id:'inv-bahram',role:'investor',login:'rfbgpt',password:'2741',name:'Бахрам Раджабов',fin:'5AB••7412',balance:5000,status:'active'},
+  {id:'inv-eldar', role:'investor',login:'eldar', password:'5390',name:'Эльдар Бабаев',  fin:'5CD••5390',balance:5000,status:'active'},
+  {id:'inv-emil',  role:'investor',login:'emil',  password:'8162',name:'Эмиль Гусейнов',  fin:'5EF••8162',balance:5000,status:'active'},
+  // --- ЛПИ (лица, привлекающие инвестиции) ---
+  {id:'iss-mmc',role:'issuer',login:'emitent',password:'4021',company:'ООО «Демо-Эмитент»',legalForm:'MMC',voen:'1300xxxxx0',contact:'Лейла Алиева',status:'active'},
+  {id:'iss-asc',role:'issuer',login:'kapital',password:'6053',company:'АО «Демо-Капитал»', legalForm:'ASC',voen:'1300xxxxx8',contact:'Кямран Гусейнов',status:'active'},
+];}
+let accounts = lsGet(LS_ACC); if(!Array.isArray(accounts)||!accounts.length){accounts=seedAccounts();lsSet(LS_ACC,accounts);}
+let session = lsGet(LS_SESS); if(!session||typeof session!=='object'){session={investor:'inv-bahram',issuer:'iss-mmc'};lsSet(LS_SESS,session);}
+function acc(id){return accounts.find(a=>a.id===id);}
+function currentAcc(role){return session[role]?acc(session[role]):null;}
+function persistAccounts(){lsSet(LS_ACC,accounts);}
+function persistSession(){lsSet(LS_SESS,session);}
+function loadInvestor(){const a=currentAcc('investor');state.investor=a?{accId:a.id,name:a.name,fin:a.fin||'—',verified:true,balance:(typeof a.balance==='number'?a.balance:0)}:null;}
+function loadIssuer(){const a=currentAcc('issuer');state.issuer=a?{accId:a.id,name:a.company,legalForm:a.legalForm||'MMC',voen:a.voen||'—',contact:a.contact||'—'}:null;}
+
+// ---------- Доходность ----------
+function debtInterestTotal(o,sum){return sum*(o.rate/100)*(o.termMonths/12);}       // купон за весь срок
+function equityShare(o,sum){return (sum/o.goal)*o.equityOffered;}                    // доля, %
+function equityDividendYr(o,sum){return sum*((o.projDividend||0)/100);}              // прогн. дивиденд/год
+
+// ---------- Генерация графика платежей ----------
+// Долг: ежеквартальные купоны + погашение номинала в конце (bullet). Дате первой инвестиции = ts.
+function debtSchedule(o,sum,startDate){
+  const rows=[]; const q=Math.max(1,Math.round(o.termMonths/3)); // число кварталов
+  const perCoupon = debtInterestTotal(o,sum)/q;
+  for(let i=1;i<=q;i++){
+    const d=addMonths(startDate,i*3);
+    const isLast=i===q;
+    rows.push({date:d,kind:'Купон',amount:perCoupon,principal:isLast?sum:0,
+      label:isLast?'Купон + погашение номинала':'Купонная выплата'});
+  }
+  return rows;
+}
+// Доля: прогнозные годовые дивиденды (если есть) + ориентир выхода/оценки. Нет гарантированного графика.
+function equitySchedule(o,sum,startDate){
+  const rows=[]; const yrs=4;
+  for(let i=1;i<=yrs;i++){
+    const d=addMonths(startDate,i*12);
+    const growing = equityDividendYr(o,sum)*(0.6+0.15*i); // растёт по мере выхода на прибыль
+    rows.push({date:d,kind:'Дивиденд (прогноз)',amount:o.projDividend?growing:0,principal:0,
+      label:o.projDividend?('Прогнозные дивиденды, год '+i):('Реинвест. прибыли — выплат нет (год '+i+')')});
+  }
+  return rows;
+}
+function buildSchedule(o,sum,startDate){
+  return o.type==='debt'?debtSchedule(o,sum,startDate):equitySchedule(o,sum,startDate);
+}
+
+// ============================================================
+//  СИД-ДАННЫЕ
+// ============================================================
+function seedOffers(){return [
+  // --- Краудлендинг (долговой): корпоративные облигации ---
+  {id:'AZ-2026-014',type:'debt',company:'Bakı Logistics MMC',voen:'1300xxxxx1',city:'Баку',sector:'Логистика и склады',
+   name:'Пополнение оборотного капитала под контракт',
+   short:'Краткосрочные облигации под уступку прав требования по контракту с сетевым ритейлером.',
+   goal:250000,raised:168000,minInvest:100,termMonths:12,rate:17.0,rating:'A−',
+   collateral:'Залог прав требований по контракту + поручительство бенефициара',status:'published',deadlineDays:21,investors:214,
+   highlight:'0% НДФЛ по купону (ст.102.1 НК АР)'},
+  {id:'AZ-2026-011',type:'debt',company:'Gəncə Tekstil MMC',voen:'2400xxxxx7',city:'Гянджа',sector:'Лёгкое производство',
+   name:'Закупка сырья для сезонного заказа',
+   short:'Облигационный транш в рамках рамочной программы эмиссии, зарегистрированной в ЦБА.',
+   goal:150000,raised:92000,minInvest:100,termMonths:9,rate:16.5,rating:'BBB',
+   collateral:'Поручительство материнской компании',status:'published',deadlineDays:30,investors:137,
+   highlight:'Транш 2/6 рамочной программы'},
+  {id:'AZ-2026-009',type:'debt',company:'AzFarm Agro MMC',voen:'1700xxxxx3',city:'Шамкир',sector:'Агропром',
+   name:'Модернизация линии переработки',
+   short:'Целевой облигационный заём под расширение производства. Первичное размещение на БФБ.',
+   goal:300000,raised:240000,minInvest:250,termMonths:18,rate:18.0,rating:'BBB−',
+   collateral:'Залог оборудования',status:'published',deadlineDays:9,investors:301,
+   highlight:'Собрано 80% — близко к цели'},
+  // --- Краудинвестинг (долевой): акции QSC ---
+  {id:'AZ-EQ-2026-004',type:'equity',company:'TapAz Delivery QSC',voen:'1300xxxxx5',city:'Баку',sector:'IT / доставка',
+   name:'Раунд роста: экспансия в регионы',
+   short:'Доля в капитале быстрорастущего сервиса доставки. Дополнительная эмиссия акций на БФБ.',
+   goal:320000,raised:145000,minInvest:500,equityOffered:8,valuation:4000000,projDividend:0,rating:'Growth',
+   collateral:'Акционерное соглашение (tag-along / drag-along)',status:'published',deadlineDays:34,investors:178,
+   highlight:'Оценка 4 000 000 ₼ · 8% капитала'},
+  {id:'AZ-EQ-2026-002',type:'equity',company:'MedTech Baku QSC',voen:'1300xxxxx2',city:'Баку',sector:'MedTech',
+   name:'Масштабирование клиник телемедицины',
+   short:'Долевое участие в сети телемедицины. Прогнозные дивиденды с 3-го года.',
+   goal:250000,raised:78000,minInvest:500,equityOffered:10,valuation:2500000,projDividend:9,rating:'Growth',
+   collateral:'Акционерное соглашение, консолидация голосов через управляющего',status:'published',deadlineDays:41,investors:64,
+   highlight:'Оценка 2 500 000 ₼ · прогноз дивидендов ~9%'},
+  {id:'AZ-EQ-2026-001',type:'equity',company:'GreenEnergy AZ QSC',voen:'1700xxxxx9',city:'Сумгайыт',sector:'Возобновляемая энергетика',
+   name:'Строительство солнечной станции',
+   short:'Доля в инфраструктурном проекте с долгосрочной дивидендной моделью.',
+   goal:300000,raised:216000,minInvest:1000,equityOffered:5,valuation:6000000,projDividend:11,rating:'Infra',
+   collateral:'Акционерное соглашение, залог доли до листинга',status:'published',deadlineDays:15,investors:122,
+   highlight:'Оценка 6 000 000 ₼ · прогноз дивидендов ~11%'},
+  // --- Состоявшиеся (сбор завершён) ---
+  {id:'AZ-2026-006',type:'debt',company:'Nizami Trade MMC',voen:'1300xxxxx8',city:'Баку',sector:'Оптовая торговля',
+   name:'Финансирование поставки под тендер',
+   short:'Выигранный государственный тендер. Заём полностью собран, идёт расчётный цикл DVP T+3.',
+   goal:100000,raised:100000,minInvest:100,termMonths:6,rate:16.0,rating:'A',
+   collateral:'Уступка прав по госконтракту',status:'fulfilled',deadlineDays:0,investors:96,
+   highlight:'Цель достигнута — размещение на БФБ'},
+  {id:'AZ-EQ-2025-007',type:'equity',company:'AgroPark ASC',voen:'1700xxxxx4',city:'Гянджа',sector:'Агротех',
+   name:'Долевой раунд: тепличный комплекс',
+   short:'Долевое привлечение завершено. Инвесторы вошли в капитал, идёт оформление реестра акционеров.',
+   goal:200000,raised:200000,minInvest:500,equityOffered:9,valuation:2200000,projDividend:8,rating:'Growth',
+   collateral:'Акционерное соглашение',status:'fulfilled',deadlineDays:0,investors:150,
+   highlight:'Сбор завершён — доля распределена'},
+];}
+
+// Заявки на модерации/скоринге (очередь работника платформы) от внешних компаний.
+function seedApplications(){return [
+  {id:uid('APP'),type:'debt',company:'Xəzər Seafood MMC',legalForm:'MMC',voen:'1300xxxxx4',city:'Баку',sector:'Пищевое производство',
+   name:'Оборотный капитал под экспортный контракт',
+   desc:'Финансирование закупки сырья под подтверждённый экспортный контракт в Грузию и Турцию.',
+   goal:180000,rate:17.5,termMonths:12,collateral:'Уступка прав по экспортному контракту',
+   revenueYr:2400000,debtLoad:22,yearsOnMarket:6,amlFlag:false,kycDone:true,status:'new',issuerId:'ext-1',ts:Date.now()-3*864e5},
+  {id:uid('APP'),type:'equity',company:'EduTech AZ ASC',legalForm:'ASC',voen:'1300xxxxx6',city:'Баку',sector:'EdTech',
+   name:'Раунд A: масштабирование платформы онлайн-обучения',
+   desc:'Привлечение долевого капитала на региональную экспансию и найм команды разработки.',
+   goal:400000,equityOffered:12,valuation:2900000,projDividend:0,collateral:'Акционерное соглашение',
+   revenueYr:620000,debtLoad:8,yearsOnMarket:3,amlFlag:false,kycDone:true,status:'new',issuerId:'ext-2',ts:Date.now()-2*864e5},
+  {id:uid('APP'),type:'debt',company:'Naxçıvan Build MMC',legalForm:'MMC',voen:'6000xxxxx2',city:'Нахчыван',sector:'Стройматериалы',
+   name:'Финансирование партии оборудования',
+   desc:'Закупка производственной линии. Обеспечение — залог приобретаемого оборудования.',
+   goal:220000,rate:19.5,termMonths:24,collateral:'Залог оборудования',
+   revenueYr:900000,debtLoad:61,yearsOnMarket:2,amlFlag:true,kycDone:true,status:'new',issuerId:'ext-3',ts:Date.now()-1*864e5},
+];}
+
+// ---------- Состояние (в памяти) ----------
+let state;
+function initState(){
+  const offers = seedOffers();
+  state = {
+    role:'investor',
+    view:{investor:'home',issuer:'dash',staff:'queue'},
+    scenarioClosed:false,
+    investor:null, issuer:null,
+    staff:{name:'Оператор платформы',dept:'Андеррайтинг и комплаенс'},
+    offers,
+    applications:seedApplications(),
+    investments:[],     // {id, offerId, sum, type, ts, startDate, schedule:[...], shareText, dividendYr}
+    notifications:[],   // {id,ts,aud,title,body,type,offerId,read}
+    activity:[],        // {id,ts,accId,action,detail}
+    _vitFilter:'all',
+  };
+  loadInvestor(); loadIssuer();
+  // посевные инвестиции инвестора (чтобы график платежей был наполнен сразу)
+  seedInvestment('AZ-2026-014',3000, addMonths(TODAY,-6));   // долг, часть купонов уже выплачена
+  seedInvestment('AZ-EQ-2026-001',2000, addMonths(TODAY,-13)); // доля, год пройден
+  // посевная история действий (для надзорной вкладки работника)
+  const D=864e5;
+  logAction('inv-bahram','Регистрация на платформе','KYC через SİMA пройден',Date.now()-40*D);
+  logAction('inv-bahram','Пополнение лицевого счёта','+8 000 ₼ · банк-агент PASHA · СМС-подтверждение',Date.now()-40*D+3600e3);
+  logAction('inv-bahram','Инвестиция в облигации','3 000 ₼ · Bakı Logistics MMC · AZ-2026-014',Date.now()-6*D);
+  logAction('inv-bahram','Инвестиция в акции','2 000 ₼ · GreenEnergy AZ QSC · AZ-EQ-2026-001',Date.now()-13*D);
+  logAction('inv-eldar','Регистрация на платформе','KYC через SİMA пройден',Date.now()-12*D);
+  logAction('inv-eldar','Пополнение лицевого счёта','+5 000 ₼ · банк-агент ABB · СМС-подтверждение',Date.now()-12*D+1800e3);
+  logAction('inv-emil','Регистрация на платформе','KYC через SİMA пройден',Date.now()-5*D);
+  logAction('iss-mmc','Регистрация ЛПИ','ООО «Демо-Эмитент» · VÖEN 1300xxxxx0',Date.now()-30*D);
+  logAction('iss-asc','Регистрация ЛПИ','АО «Демо-Капитал» · VÖEN 1300xxxxx8',Date.now()-28*D);
+  // посевные уведомления для наглядности
+  notify('investors','Новое предложение: GreenEnergy AZ QSC','◈ Акции · цель 300 000 ₼ · оценка 6 000 000 ₼ · прогноз дивидендов ~11%',{type:'placed',offerId:'AZ-EQ-2026-001',silent:true});
+  notify('investors','Предложение состоялось: Nizami Trade MMC','◆ Облигации · собрано 100 000 ₼ (100%). Идёт размещение на БФБ.',{type:'placed',offerId:'AZ-2026-006',silent:true});
+}
+function seedInvestment(offerId,sum,startDate){
+  const o=state.offers.find(x=>x.id===offerId); if(!o) return;
+  const rec={id:uid('INV'),offerId,sum,type:o.type,ts:startDate.getTime(),startDate,investorId:'inv-bahram',
+    schedule:buildSchedule(o,sum,startDate)};
+  if(o.type==='debt') rec.expectedReturn=debtInterestTotal(o,sum);
+  else{rec.dividendYr=equityDividendYr(o,sum);rec.shareText=equityShare(o,sum).toFixed(3)+'%';}
+  // отметить прошедшие платежи как выплаченные
+  rec.schedule.forEach(r=>{r.paid = r.date < TODAY;});
+  state.investments.push(rec);
+}
+const findOffer = id => state.offers.find(o=>o.id===id);
+const findApp = id => state.applications.find(a=>a.id===id);
+const myInvestments = () => state.investor?state.investments.filter(i=>i.investorId===state.investor.accId):[];
+
+// ---------- Уведомления ----------
+function notify(aud,title,body,extra){state.notifications.unshift(Object.assign({id:uid('N'),ts:Date.now(),aud,title,body,read:false},extra||{}));if(typeof renderBell==='function')renderBell();}
+function audienceFilter(){
+  if(state.role==='staff')return n=>n.aud==='staff';
+  if(state.role==='investor')return n=>n.aud==='investors'||n.aud==='investor:'+(state.investor&&state.investor.accId);
+  if(state.role==='issuer')return n=>n.aud==='issuer:'+(state.issuer&&state.issuer.accId);
+  return ()=>false;
+}
+function myNotifs(){return state.notifications.filter(audienceFilter());}
+
+// ---------- Журнал действий (для надзора работника) ----------
+function logAction(accId,action,detail,ts){if(!accId)return;state.activity.unshift({id:uid('LOG'),ts:ts||Date.now(),accId,action,detail:detail||''});}
+function accActivity(accId){return state.activity.filter(l=>l.accId===accId);}
+
+// ---------- Статусы аккаунтов (по требованию ЦБА) ----------
+function roleAccStatus(){const a=currentAcc(state.role);return a?(a.status||'active'):'active';}
+function statusMeta(s){return {active:['pos','Активен'],frozen:['warn','Средства заморожены'],blocked:['crit','Отключён']}[s||'active']||['neu',s];}
+
+// ============================================================
+//  СКОРИНГ (для работника платформы)
+// ============================================================
+function computeScore(a){
+  // Факторы 0..100
+  const capacity = a.revenueYr ? Math.max(0,Math.min(100, 100 - (a.goal/a.revenueYr)*80)) : 50;
+  const leverage = Math.max(0,Math.min(100, 100 - a.debtLoad*1.1));
+  const tenure   = Math.max(0,Math.min(100, a.yearsOnMarket*16));
+  const collat   = a.collateral && /залог|уступк|поручит/i.test(a.collateral) ? 88 : 55;
+  const kyc      = a.kycDone ? 100 : 0;
+  const aml      = a.amlFlag ? 20 : 100;
+  const factors=[
+    {k:'Долговая нагрузка',v:Math.round(leverage),w:0.22},
+    {k:'Способность обслуживать долг',v:Math.round(capacity),w:0.24},
+    {k:'Срок на рынке / история',v:Math.round(tenure),w:0.16},
+    {k:'Обеспечение / защита',v:Math.round(collat),w:0.18},
+    {k:'AML-скрининг',v:Math.round(aml),w:0.12},
+    {k:'KYC бенефициаров',v:Math.round(kyc),w:0.08},
+  ];
+  const total=Math.round(factors.reduce((s,f)=>s+f.v*f.w,0));
+  let rating='CCC';
+  if(total>=85)rating='A';else if(total>=75)rating='A−';else if(total>=65)rating='BBB';
+  else if(total>=55)rating='BBB−';else if(total>=45)rating='BB';else rating='B';
+  const band = a.amlFlag?'crit':(total>=65?'ok':(total>=50?'warn':'crit'));
+  const verdict = a.amlFlag
+    ? 'AML-флаг: требуется ручная проверка бенефициаров до одобрения. Автоматическое одобрение заблокировано.'
+    : (total>=65?'Профиль соответствует критериям листинга. Рекомендуется к одобрению с присвоением рейтинга '+rating+'.'
+      :(total>=50?'Пограничный профиль. Возможно одобрение при усилении обеспечения или снижении суммы.'
+        :'Высокий риск. Рекомендуется отказ либо существенная переработка условий.'));
+  return {factors,total,rating,band,verdict};
+}
+function scoreColor(v){return v>=70?'var(--positive)':v>=45?'var(--warn)':'var(--critical)';}
+
+// Обязательные стадии допуска к размещению (по логике закона о краудфандинге + надзор ЦБА)
+function computeStages(a,s){
+  const formOK = a.type==='debt' || (a.type==='equity' && a.legalForm==='ASC');
+  const collatOK = a.collateral && a.collateral!=='—';
+  const stages=[
+    {title:'Идентификация и KYC бенефициаров (SİMA)',status:a.kycDone?'ok':'crit',
+     sub:a.kycDone?'Личность и бенефициары подтверждены биометрией SİMA':'Не пройдена — размещение невозможно',mandatory:true},
+    {title:'AML / скрининг (санкции, PEP, происхождение средств)',status:a.amlFlag?'crit':'ok',
+     sub:a.amlFlag?'Обнаружен флаг — требуется ручная проверка бенефициаров':'Совпадений в списках нет',mandatory:true},
+    {title:'Правоспособность и форма ↔ инструмент',status:formOK?'ok':'crit',
+     sub:a.type==='debt'?'Облигации доступны ООО и АО — форма подходит':(formOK?'АО — вправе выпускать акции':'Акции доступны только АО — форма не соответствует'),mandatory:true},
+    {title:'Финансовый скоринг и кредитный рейтинг',status:s.total>=55?'ok':(s.total>=45?'warn':'crit'),
+     sub:'Балл '+s.total+'/100 · рейтинг '+s.rating,mandatory:false},
+    {title:'Оценка обеспечения и раскрытие рисков',status:collatOK?'ok':'warn',
+     sub:collatOK?('Заявлено: '+a.collateral):'Обеспечение слабое — усилить или раскрыть риски',mandatory:false},
+    {title:'Достаточность капитала и учредительные документы',status:a.goal>=100000?'ok':'warn',
+     sub:a.goal>=100000?'Порог целесообразности соблюдён (≥100 000 ₼)':'Сумма ниже оптимального порога выпуска',mandatory:false},
+    {title:'Базовый информационный лист (БИЛ) и лимиты',status:'warn',
+     sub:'Формируется при размещении · лимит «2 проекта/год» либо рамочная программа',mandatory:false},
+  ];
+  const canApprove = stages.filter(st=>st.mandatory).every(st=>st.status==='ok');
+  const blockers = stages.filter(st=>st.mandatory&&st.status!=='ok').map(st=>st.title);
+  return {stages,canApprove,blockers,formOK};
+}
+
+// ============================================================
+//  РОУТИНГ / ВИД
+// ============================================================
+const NAV = {
+  investor:[['home','Обзор'],['lending','Краудлендинг'],['investing','Краудинвестинг'],['schedule','График платежей']],
+  issuer:[['dash','Мои привлечения'],['apply','Подать заявку']],
+  staff:[['queue','Очередь заявок'],['registry','Реестр предложений'],['users','Пользователи и надзор']],
+};
+function setRole(r){state.role=r;renderChrome();renderView();window.scrollTo(0,0);}
+function setView(v){state.view[state.role]=v;renderChrome();renderView();window.scrollTo(0,0);}
+
+function isAuthed(){return state.role==='staff'||(state.role==='investor'&&!!state.investor)||(state.role==='issuer'&&!!state.issuer);}
+
+function renderChrome(){
+  // role switch active
+  document.querySelectorAll('#roleSwitch button').forEach(b=>b.classList.toggle('active',b.dataset.role===state.role));
+  // context chip
+  const c=$('#ctxChip');
+  if(state.role==='investor'&&state.investor){
+    c.innerHTML=`<div class="ctx-chip"><span class="kyc-badge" title="Верифицирован через SİMA KYC (демо)">● SİMA</span>
+      <b>${esc(state.investor.name)}</b> <span class="muted">·</span> <b class="mono" id="balV">${azn(state.investor.balance)}</b>
+      <button class="btn sm ghost" id="depBtn">Пополнить</button>
+      <button class="btn sm ghost" id="logoutBtn" title="Выйти">Выйти</button></div>`;
+    $('#depBtn').onclick=openDeposit; $('#logoutBtn').onclick=()=>logout('investor');
+  }else if(state.role==='issuer'&&state.issuer){
+    const lf=state.issuer.legalForm==='ASC'?'АО':'ООО';
+    c.innerHTML=`<div class="ctx-chip">🏢 <b>${esc(state.issuer.name)}</b> <span class="tiny">· ${lf} · VÖEN ${esc(state.issuer.voen)}</span>
+      <button class="btn sm ghost" id="logoutBtn" title="Выйти">Выйти</button></div>`;
+    $('#logoutBtn').onclick=()=>logout('issuer');
+  }else if(state.role==='staff'){
+    c.innerHTML=`<div class="ctx-chip">🛡️ <b>${state.staff.name}</b> <span class="tiny">· ${state.staff.dept}</span></div>`;
+  }else{
+    c.innerHTML=`<div class="ctx-chip">🔒 <span class="muted">Требуется вход</span></div>`;
+  }
+  // subnav (только если выполнен вход)
+  const cur=state.view[state.role];
+  $('#subnav').innerHTML=isAuthed()?NAV[state.role].map(([k,l])=>
+    `<a data-v="${k}" class="${cur===k?'active':''}">${l}</a>`).join(''):'';
+  document.querySelectorAll('#subnav a').forEach(a=>a.onclick=()=>setView(a.dataset.v));
+  renderBell();
+}
+
+let _bellOpen=false;
+function renderBell(){
+  const box=$('#bell'); if(!box)return;
+  if(!isAuthed()){box.innerHTML='';_bellOpen=false;return;}
+  const list=myNotifs(); const unread=list.filter(n=>!n.read).length;
+  box.innerHTML=`<button class="bbtn" id="bellBtn" title="Уведомления">🔔${unread?`<span class="badge">${unread>9?'9+':unread}</span>`:''}</button>
+    <div class="notif-pop ${_bellOpen?'show':''}" id="notifPop">
+      <div class="nh">Уведомления ${unread?`<span class="tiny">${unread} новых</span>`:''}</div>
+      <div class="notif-list">${list.length?list.map(notifItem).join(''):'<div class="notif-empty">Пока нет уведомлений</div>'}</div>
+    </div>`;
+  $('#bellBtn').onclick=(e)=>{e.stopPropagation();_bellOpen=!_bellOpen;if(_bellOpen)myNotifs().forEach(n=>n.read=true);renderBell();};
+  const pop=$('#notifPop'); if(pop)pop.onclick=e=>e.stopPropagation();
+  document.querySelectorAll('.notif-item[data-nav]').forEach(el=>el.onclick=()=>{_bellOpen=false;handleNotifNav(el.dataset.nav,el.dataset.offer);});
+}
+function notifItem(n){
+  const ico={placed:'🚀',newapp:'📥',rejected:'⛔',reorg:'🔁',cba:'🏛️'}[n.type]||'🔔';
+  let nav='';
+  if(n.type==='placed')nav=(state.role==='investor'&&n.offerId)?'offer':'dash';
+  else if(n.type==='newapp')nav='queue';
+  return `<div class="notif-item ${n.read?'':'unread'}" ${nav?`data-nav="${nav}" data-offer="${n.offerId||''}"`:''}>
+    <div class="nt">${ico} ${esc(n.title)}</div><div class="nb">${esc(n.body)}</div><div class="ntime">${relTime(n.ts)}</div></div>`;
+}
+function handleNotifNav(nav,offerId){
+  if(nav==='offer'&&offerId&&findOffer(offerId)){state._openOffer=offerId;setView('offer');}
+  else if(nav==='dash')setView('dash');
+  else if(nav==='queue')setView('queue');
+  else renderBell();
+}
+
+function renderView(){
+  const app=$('#app'); const v=state.view[state.role]; const r=state.role;
+  let html='';
+  if(!isAuthed()){ app.innerHTML=vAuth(r); bindAuth(r); window.scrollTo(0,0); return; }
+  if((r==='investor'||r==='issuer')&&roleAccStatus()==='blocked'){ app.innerHTML=vBlocked(r); bindView(r,v); window.scrollTo(0,0); return; }
+  if(r==='investor'){
+    if(v==='home')html=vInvestorHome();
+    else if(v==='lending')html=vVitrina('debt');
+    else if(v==='investing')html=vVitrina('equity');
+    else if(v==='offer')html=vOffer(state._openOffer);
+    else if(v==='schedule')html=vSchedule();
+  }else if(r==='issuer'){
+    if(v==='dash')html=vIssuerDash();
+    else if(v==='apply')html=vApply();
+  }else{
+    if(v==='queue')html=vStaffQueue();
+    else if(v==='review')html=vReview(state._openApp);
+    else if(v==='registry')html=vRegistry();
+    else if(v==='users')html=vUsers();
+    else if(v==='user')html=vUserDetail(state._openUser);
+  }
+  if((r==='investor'||r==='issuer')&&roleAccStatus()==='frozen')html=statusBanner(r)+html;
+  app.innerHTML=html;
+  bindView(r,v);
+}
+
+function statusBanner(r){
+  return `<div class="wrap"><div class="status-banner frozen">
+    <span class="sbi">🔒</span>
+    <div><b>Средства заморожены по требованию Банка Азербайджана (ЦБА).</b>
+      <div class="tiny" style="color:var(--text-dim)">${r==='investor'?'Пополнение и инвестирование временно недоступны. Просмотр портфеля и графика платежей сохранён.':'Подача новых заявок и приём средств по вашим выпускам приостановлены.'} Для снятия ограничения обратитесь в комплаенс-службу платформы.</div></div>
+  </div></div>`;
+}
+function vBlocked(r){
+  return `<section class="section"><div class="blocked-screen">
+    <div class="blocked-ico" style="background:rgba(220,38,38,.12);color:var(--critical)">⛔</div>
+    <h2>Доступ ограничен</h2>
+    <p class="muted" style="margin-top:8px">${r==='investor'?'Аккаунт инвестора':'Аккаунт ЛПИ'} отключён по требованию <b>Банка Азербайджана (ЦБА)</b>. Операции и доступ к кабинету приостановлены.</p>
+    <div class="cba-note" style="text-align:left;margin-top:16px">Основание: предписание регулятора / процедура надзора. Для восстановления доступа обратитесь в комплаенс-службу платформы. В демо снять ограничение можно из роли «Работник платформы» → «Пользователи и надзор».</div>
+  </div></section>`;
+}
+
+// scenario banner (общий, объясняет цикл зрителю)
+function scenarioBanner(){
+  if(state.scenarioClosed) return '';
+  return `<div class="wrap"><div class="scenario">
+    <div class="flow">
+      <b>Сквозной сценарий:</b> переключайте роли сверху —
+      <span class="step">🏢 ЛПИ: регистрация + заявка</span><span class="arw">→</span>
+      <span class="step">🛡️ Работник: скоринг · AML · комплаенс</span><span class="arw">→</span>
+      <span class="step">🚀 Размещение + уведомления</span><span class="arw">→</span>
+      <span class="step">👤 Инвестор: вложение</span><span class="arw">→</span>
+      <span class="step">👤 График платежей</span>
+    </div>
+    <button class="close" id="scClose" title="Скрыть">×</button>
+  </div></div>`;
+}
+
+// ============================================================
+//  РЕГИСТРАЦИЯ / ВХОД
+// ============================================================
+let _authTab='login', _regForm='MMC';
+function vAuth(role){
+  const isInv=role==='investor';
+  const title=isInv?'Инвестор':'Лицо, привлекающее инвестиции (ЛПИ)';
+  const sub=isInv?'Войдите или создайте счёт инвестора, чтобы вкладывать в предложения и вести портфель.'
+                 :'Войдите или зарегистрируйте компанию, чтобы подавать заявки на привлечение инвестиций.';
+  const demoLogin=isInv?'rfbgpt':'emitent';
+  const body=_authTab==='login'?`
+    <div class="field"><label>Логин</label><input id="au_login" placeholder="${demoLogin}" autocomplete="username" /></div>
+    <div class="field"><label>Пароль</label><input id="au_pass" type="password" placeholder="demo" autocomplete="current-password" /></div>
+    <button class="btn primary block" id="au_do" style="margin-top:16px">Войти</button>
+    <div class="hint">${isInv
+      ?'Тест-доступ: <b>rfbgpt</b>·2741 &nbsp;|&nbsp; <b>eldar</b>·5390 &nbsp;|&nbsp; <b>emil</b>·8162'
+      :'Тест-доступ ЛПИ: ООО <b>emitent</b>·4021 &nbsp;|&nbsp; АО <b>kapital</b>·6053'}</div>`
+  :(isInv?`
+    <div class="field"><label>Имя и фамилия</label><input id="r_name" placeholder="Например: Айнур Керимова" /></div>
+    <div class="field"><label>Логин</label><input id="au_login" placeholder="придумайте логин" /></div>
+    <div class="field"><label>Пароль</label><input id="au_pass" type="password" placeholder="придумайте пароль" /></div>
+    <button class="btn primary block" id="au_do" style="margin-top:16px">Зарегистрироваться</button>
+    <div class="hint">После регистрации откроется кабинет инвестора с нулевым балансом — пополните лицевой счёт и инвестируйте.</div>`
+  :`
+    <div class="field"><label>Название компании</label><input id="r_company" placeholder="Например: Baku Trade" /></div>
+    <label class="tiny">Организационно-правовая форма</label>
+    <div class="seg" id="r_seg">
+      <div class="so ${_regForm==='MMC'?'on':''}" data-lf="MMC">ООО (MMC)<span>облигации / долг</span></div>
+      <div class="so ${_regForm==='ASC'?'on':''}" data-lf="ASC">АО (ASC/QSC)<span>акции и облигации</span></div>
+    </div>
+    <div class="field" style="margin-top:12px"><label>VÖEN</label><input id="r_voen" placeholder="10 цифр" /></div>
+    <div class="field"><label>Контактное лицо</label><input id="r_contact" placeholder="ФИО представителя" /></div>
+    <div class="field"><label>Логин</label><input id="au_login" placeholder="придумайте логин" /></div>
+    <div class="field"><label>Пароль</label><input id="au_pass" type="password" placeholder="придумайте пароль" /></div>
+    <button class="btn primary block" id="au_do" style="margin-top:16px">Зарегистрироваться</button>
+    <div class="hint">Долевое привлечение (акции) доступно только <b>АО</b>. Для ООО система предложит услугу реорганизации ООО→АО либо привлечение через облигации.</div>`);
+  return `<section class="section"><div class="auth-wrap">
+    <div style="text-align:center;margin-bottom:14px">
+      <span class="eyebrow">${isInv?'Кабинет инвестора':'Кабинет ЛПИ'}</span>
+      <h2 style="margin:8px 0 4px">${title}</h2>
+      <p class="muted" style="margin:0;font-size:14px">${sub}</p>
+    </div>
+    <div class="card auth-card">
+      <div class="auth-tabs">
+        <button class="${_authTab==='login'?'on':''}" data-tab="login">Вход</button>
+        <button class="${_authTab==='register'?'on':''}" data-tab="register">Регистрация</button>
+      </div>
+      ${body}
+    </div>
+  </div></section>`;
+}
+function bindAuth(role){
+  document.querySelectorAll('.auth-tabs button').forEach(b=>b.onclick=()=>{_authTab=b.dataset.tab;renderView();});
+  document.querySelectorAll('#r_seg .so').forEach(el=>el.onclick=()=>{_regForm=el.dataset.lf;renderView();});
+  const go=$('#au_do'); if(go)go.onclick=()=>{_authTab==='login'?login(role):register(role);};
+  const pass=$('#au_pass'); if(pass)pass.onkeydown=e=>{if(e.key==='Enter')(_authTab==='login'?login(role):register(role));};
+}
+function login(role){
+  const l=($('#au_login')&&$('#au_login').value.trim())||'', p=($('#au_pass')&&$('#au_pass').value)||'';
+  if(!l||!p)return toast('Введите логин и пароль');
+  const a=accounts.find(x=>x.role===role&&x.login===l&&x.password===p);
+  if(!a)return toast('Неверный логин или пароль');
+  if(a.status==='blocked')return toast('Аккаунт отключён по требованию ЦБА — вход невозможен');
+  session[role]=a.id; persistSession(); role==='investor'?loadInvestor():loadIssuer();
+  logAction(a.id,'Вход в систему','Успешная аутентификация');
+  toast('Вход выполнен: '+(a.name||a.company));
+  setView(NAV[role][0][0]);
+}
+function register(role){
+  const l=($('#au_login')&&$('#au_login').value.trim())||'', p=($('#au_pass')&&$('#au_pass').value)||'';
+  if(!l||!p)return toast('Придумайте логин и пароль');
+  if(accounts.some(x=>x.login===l))return toast('Такой логин уже занят');
+  let a;
+  if(role==='investor'){
+    const name=($('#r_name')&&$('#r_name').value.trim())||'';
+    if(!name)return toast('Укажите имя');
+    a={id:uid('inv'),role:'investor',login:l,password:p,name,fin:'5'+Math.random().toString(36).slice(2,4).toUpperCase()+'••'+Math.floor(1000+Math.random()*9000),balance:0};
+  }else{
+    const company=($('#r_company')&&$('#r_company').value.trim())||'', voen=($('#r_voen')&&$('#r_voen').value.trim())||'', contact=($('#r_contact')&&$('#r_contact').value.trim())||'';
+    if(!company)return toast('Укажите название компании');
+    if(!voen)return toast('Укажите VÖEN');
+    const nm=_regForm==='ASC'?('АО «'+company+'»'):('ООО «'+company+'»');
+    a={id:uid('iss'),role:'issuer',login:l,password:p,company:nm,legalForm:_regForm,voen,contact:contact||'—',status:'active'};
+  }
+  if(role==='investor')a.status='active';
+  accounts.push(a); persistAccounts(); session[role]=a.id; persistSession();
+  role==='investor'?loadInvestor():loadIssuer();
+  logAction(a.id,role==='investor'?'Регистрация на платформе':'Регистрация ЛПИ',(a.name||a.company)+' · KYC через SİMA (демо)');
+  _authTab='login';
+  toast('Регистрация завершена ✓');
+  setView(NAV[role][0][0]);
+}
+function logout(role){
+  session[role]=null; persistSession();
+  if(role==='investor')state.investor=null; else state.issuer=null;
+  _authTab='login';
+  toast('Вы вышли из аккаунта');
+  renderChrome(); renderView();
+}
+
+// ============================================================
+//  ИНВЕСТОР
+// ============================================================
+function typePill(t){return t==='debt'
+  ?'<span class="pill debt">◆ Краудлендинг · облигации</span>'
+  :'<span class="pill equity">◈ Краудинвестинг · акции</span>';}
+
+function vInvestorHome(){
+  const inv=myInvestments();
+  const invested=inv.reduce((s,i)=>s+i.sum,0);
+  const debtRet=inv.filter(i=>i.type==='debt').reduce((s,i)=>s+(i.expectedReturn||0),0);
+  const next=upcomingPayments(1)[0];
+  const activeD=state.offers.filter(o=>o.type==='debt'&&o.status==='published').length;
+  const activeE=state.offers.filter(o=>o.type==='equity'&&o.status==='published').length;
+  return scenarioBanner()+`
+  <section class="hero"><div class="wrap"><div class="grid">
+    <div>
+      <span class="eyebrow">Кабинет инвестора · Азербайджан 2026</span>
+      <h1 style="margin-top:12px">Инвестируйте в бизнес Азербайджана — <span>напрямую</span></h1>
+      <p class="lead" style="margin-top:14px">Две модели под надзором ЦБА: <b style="color:#0369A1">краудлендинг</b> (облигации, фиксированный купон) и <b style="color:#6D28D9">краудинвестинг</b> (акции, доля и дивиденды).</p>
+      <div class="cta-row">
+        <button class="btn primary" data-go="lending">◆ Витрина облигаций →</button>
+        <button class="btn ghost" data-go="investing">◈ Витрина акций →</button>
+      </div>
+      <div class="trust-bar">
+        <div class="m"><b class="mono">${azn(state.investor.balance)}</b><span>свободный баланс</span></div>
+        <div class="m"><b class="mono">${azn(invested)}</b><span>инвестировано</span></div>
+        <div class="m"><b class="mono" style="color:var(--positive)">+${azn(debtRet)}</b><span>купон к получению</span></div>
+        <div class="m"><b class="mono">${activeD}+${activeE}</b><span>активных предложений</span></div>
+      </div>
+    </div>
+    <div class="hero-visual">
+      <div class="card" style="padding:18px">
+        <div class="tiny" style="margin-bottom:6px">БЛИЖАЙШИЙ ПЛАТЁЖ ПО ПОРТФЕЛЮ</div>
+        ${next?`<div class="row" style="display:flex;justify-content:space-between;align-items:baseline">
+          <div><b style="font-size:22px" class="mono">${azn(next.amount+next.principal)}</b><div class="tiny">${next.company}</div></div>
+          <div style="text-align:right"><b>${dfmt(next.date)}</b><div class="tiny">${next.kind}</div></div>
+        </div>`:'<div class="tiny">Нет запланированных выплат</div>'}
+        <div style="margin-top:12px;text-align:right"><button class="btn sm ghost" data-go="schedule">Весь график →</button></div>
+      </div>
+      ${state.offers.filter(o=>o.status==='published').slice(0,2).map(o=>`
+        <div class="mini">
+          <div class="row"><b style="font-size:14px">${o.company}</b>${typePill(o.type)}</div>
+          <div class="row" style="margin-top:8px"><span class="tiny">${o.type==='debt'?o.rate+'% годовых':o.equityOffered+'% капитала'}</span><span class="tiny mono">${pct(o)}% собрано</span></div>
+          <div class="progress ${o.type==='equity'?'eq':''}"><i style="width:${pct(o)}%"></i></div>
+        </div>`).join('')}
+    </div>
+  </div></div></section>
+
+  <section class="section" style="padding-top:8px"><div class="wrap">
+    <span class="eyebrow">В чём разница</span>
+    <h2 style="margin:8px 0 6px">Краудлендинг и краудинвестинг — две разные витрины</h2>
+    <p class="muted" style="margin:0 0 18px">Одна платформа, два инструмента. Ниже — ключевое отличие для инвестора.</p>
+    <div class="bento">
+      <div class="card">
+        <div class="ico debt">◆</div><h3>Краудлендинг — долговой</h3>
+        <div class="vs-tag" style="background:rgba(14,165,233,.14);color:#0369A1">Вы кредитор</div>
+        <p class="muted" style="font-size:13.5px;margin-top:8px">Компания (MMC) выпускает облигации. Вы даёте в долг и получаете фиксированный купон по <b>графику платежей</b>, номинал — в конце срока.</p>
+        <ul class="feat-list">
+          <li><span class="ck">✓</span><div><b>Фиксированная доходность</b> 16,5–18,5% годовых</div></li>
+          <li><span class="ck">✓</span><div><b>Предсказуемый график</b> купонов и погашения</div></li>
+          <li><span class="ck">✓</span><div><b>0% НДФЛ</b> по купонам публичных облигаций (ст.102.1 НК)</div></li>
+          <li><span class="ck">✓</span><div>Приоритет выплат, возможен залог/поручительство</div></li>
+        </ul>
+      </div>
+      <div class="card">
+        <div class="ico equity">◈</div><h3>Краудинвестинг — долевой</h3>
+        <div class="vs-tag" style="background:rgba(139,92,246,.14);color:#6D28D9">Вы совладелец</div>
+        <p class="muted" style="font-size:13.5px;margin-top:8px">Компания (QSC) выпускает акции. Вы получаете <b>долю в капитале</b>: заработок на росте бизнеса и дивидендах. Фиксированного графика выплат нет.</p>
+        <ul class="feat-list">
+          <li><span class="ck">✓</span><div><b>Доля в капитале</b> и участие в росте</div></li>
+          <li><span class="ck">✓</span><div><b>Дивиденды</b> — только при распределении прибыли</div></li>
+          <li><span class="ck">✓</span><div>Потенциал выше — <b>риск выше</b>, срок длиннее</div></li>
+          <li><span class="ck">✓</span><div>Защита миноритариев — акционерное соглашение</div></li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="card" style="padding:6px 6px 2px;margin-top:18px">
+      <table class="cmp">
+        <tr><th>Параметр</th><th class="cD">◆ Краудлендинг</th><th class="cE">◈ Краудинвестинг</th></tr>
+        <tr><td>Инструмент</td><td>Облигации (долг)</td><td>Акции (доля)</td></tr>
+        <tr><td>Роль инвестора</td><td class="cD">Кредитор</td><td class="cE">Совладелец</td></tr>
+        <tr><td>Доход</td><td>Фиксированный купон</td><td>Дивиденды + рост стоимости</td></tr>
+        <tr><td>График выплат</td><td>Да — купоны + погашение</td><td>Нет гарантированного, прогноз дивидендов</td></tr>
+        <tr><td>Возврат номинала</td><td>В конце срока</td><td>Через продажу доли / выход</td></tr>
+        <tr><td>Риск / горизонт</td><td>Ниже / кратко-средний</td><td>Выше / долгосрочный</td></tr>
+        <tr><td>Форма эмитента</td><td>MMC (ООО)</td><td>QSC (ЗАО)</td></tr>
+      </table>
+    </div>
+  </div></section>
+
+  <section class="section" style="padding-top:0"><div class="wrap">
+    <span class="eyebrow">Правовая рамка · ЦБА</span>
+    <h2 style="margin:8px 0 16px">Правила рынка по законопроекту 2026</h2>
+    <div class="law">
+      <div class="card"><b>Реестр ЦБА</b><span>Оператор работает только после включения в Реестр. Госпошлина 2 750 ₼.</span></div>
+      <div class="card"><b>DVP T+3</b><span>Расчёты «поставка против платежа» через НДЦ и банк-агент.</span></div>
+      <div class="card"><b>7 дней</b><span>Период охлаждения: инвестор может отозвать средства.</span></div>
+      <div class="card"><b>2 проекта/год</b><span>Лимит на заёмщика. Обход — рамочная программа или SPV.</span></div>
+    </div>
+  </div></section>`;
+}
+
+function vVitrina(type){
+  const all=state.offers.filter(o=>o.type===type&&o.status!=='rejected');
+  const f=state._vitFilter||'all';
+  const nActive=all.filter(o=>o.status==='published').length;
+  const nDone=all.filter(o=>o.status==='fulfilled').length;
+  const list=all.filter(o=>f==='all'?true:(f==='active'?o.status==='published':o.status==='fulfilled'));
+  const isDebt=type==='debt';
+  return scenarioBanner()+`
+  <section class="section"><div class="wrap">
+    <div class="vitrina-head">
+      <div>
+        <span class="eyebrow">${isDebt?'Витрина · Краудлендинг':'Витрина · Краудинвестинг'}</span>
+        <h2 style="margin:8px 0 4px">${isDebt?'◆ Облигации — фиксированный доход':'◈ Акции — доля в капитале'}</h2>
+        <p class="muted" style="margin:0">${isDebt
+          ?'Вы кредитор. Купон по графику + возврат номинала в конце срока. Порог входа — от 100 ₼.'
+          :'Вы совладелец. Доход — дивиденды и рост стоимости доли. Порог входа — от 500 ₼.'}</p>
+      </div>
+      <div class="pill ${isDebt?'debt':'equity'}">${nActive} активных · ${nDone} состоявшихся</div>
+    </div>
+    <div class="vfilter">
+      <button class="chip ${f==='all'?'on':''}" data-vf="all">Все (${all.length})</button>
+      <button class="chip ${f==='active'?'on':''}" data-vf="active">Активные (${nActive})</button>
+      <button class="chip ${f==='done'?'on':''}" data-vf="done">Состоявшиеся (${nDone})</button>
+    </div>
+    <div class="offers-grid">${list.map(offerCard).join('')||'<div class="empty">Нет предложений в этом фильтре.</div>'}</div>
+  </div></section>`;
+}
+function offerCard(o){
+  const done=o.status==='fulfilled';
+  return `<div class="card offer ${done?'done':''}" data-open="${o.id}">
+    <div class="head">${typePill(o.type)}${done?'<span class="pill pos">✓ Состоялось</span>':`<span class="pill warn">${o.deadlineDays} дн.</span>`}</div>
+    <div><div class="co">${o.company}</div><div class="sub">${o.sector} · ${o.city} · VÖEN ${o.voen}</div></div>
+    <div class="name">${o.name}</div>
+    <div class="stat-row">
+      <div class="stat big"><b class="mono">${o.type==='debt'?o.rate+'%':o.equityOffered+'%'}</b><span>${o.type==='debt'?'купон, годовых':'капитала'}</span></div>
+      <div class="stat" style="text-align:right"><b class="mono">${fmt(o.goal)} ₼</b><span>цель${o.type==='debt'?' · '+o.termMonths+' мес':''}</span></div>
+    </div>
+    <div class="progress ${o.type==='equity'?'eq':''}"><i style="width:${pct(o)}%"></i></div>
+    <div class="foot"><span class="mono">${azn(o.raised)} · ${pct(o)}%</span><span>${o.investors} инвесторов</span></div>
+  </div>`;
+}
+
+function vOffer(id){
+  const o=findOffer(id);
+  if(!o)return `<section class="section"><div class="wrap"><p>Предложение не найдено. <a style="color:var(--cta)" data-go="lending">← к витрине</a></p></div></section>`;
+  const isDebt=o.type==='debt'; const done=o.status==='fulfilled';
+  const back=isDebt?'lending':'investing';
+  return `<section class="section"><div class="wrap">
+    <a class="muted" style="font-size:13px;cursor:pointer" data-go="${back}">← ${isDebt?'К облигациям':'К акциям'}</a>
+    <div class="detail" style="margin-top:14px">
+      <div>
+        <div style="display:flex;gap:10px;align-items:center;margin-bottom:10px">${typePill(o.type)} <span class="pill">Рейтинг ${o.rating}</span> ${done?'<span class="pill pos">✓ Собрано</span>':''}</div>
+        <h2>${o.company}</h2>
+        <p class="muted" style="margin:6px 0 0">${o.sector} · ${o.city} · VÖEN ${o.voen} · Выпуск ${o.id}</p>
+        <div class="card panel" style="margin-top:18px">
+          <h3>${o.name}</h3>
+          <p class="muted" style="font-size:14px">${o.short}</p>
+          <div class="kv">
+            ${isDebt?`
+              <div class="item"><span>Купонная ставка</span><b class="mono">${o.rate}% годовых</b></div>
+              <div class="item"><span>Срок обращения</span><b>${o.termMonths} мес.</b></div>
+              <div class="item"><span>Налог на купон</span><b style="color:var(--positive)">0% (ст.102.1 НК)</b></div>
+              <div class="item"><span>Инструмент</span><b>Корпоративные облигации</b></div>`:`
+              <div class="item"><span>Доля в раунде</span><b class="mono">${o.equityOffered}% капитала</b></div>
+              <div class="item"><span>Оценка (pre-money)</span><b class="mono">${fmt(o.valuation)} ₼</b></div>
+              <div class="item"><span>Прогноз дивидендов</span><b>${o.projDividend?'~'+o.projDividend+'% годовых':'реинвест. прибыли'}</b></div>
+              <div class="item"><span>Инструмент</span><b>Акции QSC (ЗАО)</b></div>`}
+          </div>
+          <div style="margin-top:16px">
+            <div class="calc-line"><span>Обеспечение / защита</span><b>${o.collateral}</b></div>
+            <div class="calc-line"><span>Мин. инвестиция</span><b class="mono">${azn(o.minInvest)}</b></div>
+            <div class="calc-line"><span>Размещение</span><b>БФБ · НДЦ · DVP T+3</b></div>
+          </div>
+        </div>
+      </div>
+      <div class="card invest-box">
+        <div style="display:flex;justify-content:space-between;align-items:baseline">
+          <div><span class="tiny">Собрано</span><div class="big mono">${azn(o.raised)}</div></div>
+          <div style="text-align:right"><span class="tiny">Цель</span><div class="mono" style="font-weight:700">${azn(o.goal)}</div></div>
+        </div>
+        <div class="progress ${isDebt?'':'eq'}" style="margin-top:12px"><i style="width:${pct(o)}%"></i></div>
+        <div class="foot" style="display:flex;justify-content:space-between;margin-top:8px;font-size:12px;color:var(--text-dim)">
+          <span>${pct(o)}% · ${o.investors} инвесторов</span><span>${done?'Закрыто':'Осталось '+azn(remaining(o))}</span>
+        </div>
+        ${done?`<p class="muted" style="font-size:13px;margin-top:16px">Сбор завершён. Идёт первичное размещение на БФБ по циклу DVP T+3.</p>`:`
+        <div class="field"><label>Сумма инвестиции, ₼</label><input id="investSum" type="number" min="${o.minInvest}" step="50" value="${o.minInvest}" /></div>
+        <div id="calcBox" style="margin-top:12px"></div>
+        <button class="btn primary block" id="investBtn" style="margin-top:14px">Инвестировать</button>
+        <div class="secure-note">🔒 Подпись соглашения через Asan İmza / SİMA (демо)</div>`}
+      </div>
+    </div>
+  </div></section>`;
+}
+function renderCalc(o){
+  const box=$('#calcBox'); if(!box)return;
+  const sum=parseFloat($('#investSum').value)||0;
+  let html='';
+  if(o.type==='debt'){
+    const it=debtInterestTotal(o,sum);
+    html=`<div class="calc-line"><span>Купонный доход за срок (${o.termMonths} мес.)</span><b class="mono" style="color:var(--positive)">+${azn(it)}</b></div>
+      <div class="calc-line"><span>Налог (0%)</span><b class="mono">0 ₼</b></div>
+      <div class="calc-line"><span>Выплаты</span><b>Ежеквартальный купон + номинал в конце</b></div>
+      <div class="calc-line total"><span>Итого к возврату</span><b class="mono">${azn(sum+it)}</b></div>`;
+  }else{
+    const sh=equityShare(o,sum),dv=equityDividendYr(o,sum);
+    html=`<div class="calc-line"><span>Ваша доля в компании</span><b class="mono">${sh.toFixed(3)}%</b></div>
+      <div class="calc-line"><span>Прогноз дивидендов / год</span><b class="mono" style="color:var(--positive)">${dv?'+'+azn(dv):'реинвест.'}</b></div>
+      <div class="calc-line"><span>Возврат капитала</span><b>Через продажу доли / выход</b></div>
+      <div class="calc-line total"><span>Тип</span><b>Акции · долгосрочно</b></div>`;
+  }
+  box.innerHTML=html;
+}
+
+// График платежей инвестора
+function upcomingPayments(limit){
+  const rows=[];
+  myInvestments().forEach(inv=>{
+    const o=findOffer(inv.offerId)||{};
+    inv.schedule.forEach(r=>{if(!r.paid)rows.push({...r,company:o.company,type:inv.type,offerId:inv.offerId});});
+  });
+  rows.sort((a,b)=>a.date-b.date);
+  return limit?rows.slice(0,limit):rows;
+}
+function vSchedule(){
+  const inv=myInvestments();
+  if(!inv.length)return scenarioBanner()+`<section class="section"><div class="wrap"><span class="eyebrow">График платежей</span>
+    <h2 style="margin:8px 0 6px">Пока нет инвестиций</h2>
+    <p class="muted">Вложитесь в проект, и здесь появится график купонов и прогноз дивидендов. <a style="color:var(--cta);cursor:pointer" data-go="lending">Открыть витрину →</a></p></div></section>`;
+  const all=[];
+  inv.forEach(i=>{const o=findOffer(i.offerId)||{};i.schedule.forEach(r=>all.push({...r,company:o.company,type:i.type,rate:o.rate}));});
+  all.sort((a,b)=>a.date-b.date);
+  const paidSum=all.filter(r=>r.paid).reduce((s,r)=>s+r.amount+r.principal,0);
+  const upSum=all.filter(r=>!r.paid).reduce((s,r)=>s+r.amount+r.principal,0);
+  const next=all.find(r=>!r.paid);
+  return scenarioBanner()+`
+  <section class="section"><div class="wrap">
+    <span class="eyebrow">График платежей по портфелю</span>
+    <h2 style="margin:8px 0 6px">Ваши будущие поступления</h2>
+    <p class="muted" style="margin:0 0 16px">◆ По облигациям — фиксированный купон и погашение. ◈ По акциям — прогноз дивидендов (не гарантирован).</p>
+    <div class="next-pay">
+      <div class="np"><span>Ближайшая выплата</span><b class="mono">${next?azn(next.amount+next.principal):'—'}</b><div class="tiny">${next?dfmt(next.date)+' · '+next.company:'нет'}</div></div>
+      <div class="np"><span>Уже выплачено (демо)</span><b class="mono" style="color:var(--positive)">${azn(paidSum)}</b><div class="tiny">по прошедшим датам</div></div>
+      <div class="np"><span>Ожидается к получению</span><b class="mono">${azn(upSum)}</b><div class="tiny">купон + номинал + дивиденды</div></div>
+      <div class="np"><span>Проектов в портфеле</span><b class="mono">${inv.length}</b><div class="tiny">${inv.filter(i=>i.type==='debt').length} долг · ${inv.filter(i=>i.type==='equity').length} доля</div></div>
+    </div>
+    <div class="sched-legend"><span><span class="dot-s" style="background:var(--positive)"></span>Выплачено</span><span><span class="dot-s" style="background:var(--text-mut)"></span>Ожидается</span></div>
+    <div class="card" style="padding:6px 6px 2px"><div class="tscroll">
+      <table class="tbl">
+        <tr><th>Дата</th><th>Проект</th><th>Тип</th><th>Назначение</th><th style="text-align:right">Купон/див.</th><th style="text-align:right">Номинал</th><th style="text-align:right">Итого</th><th>Статус</th></tr>
+        ${all.map(r=>`<tr>
+          <td class="mono">${dfmt(r.date)}</td>
+          <td><b>${r.company}</b></td>
+          <td>${r.type==='debt'?'<span class="pill debt">◆</span>':'<span class="pill equity">◈</span>'}</td>
+          <td class="muted">${r.label}</td>
+          <td class="mono" style="text-align:right;color:${r.amount?'var(--positive)':'var(--text-mut)'}">${r.amount?'+'+azn(r.amount):'—'}</td>
+          <td class="mono" style="text-align:right">${r.principal?azn(r.principal):'—'}</td>
+          <td class="mono" style="text-align:right"><b>${azn(r.amount+r.principal)}</b></td>
+          <td>${r.paid?'<span class="pill pos">✓ Выплачено</span>':'<span class="pill neu">Ожидается</span>'}</td>
+        </tr>`).join('')}
+      </table>
+    </div></div>
+    <p class="tiny" style="margin-top:12px">Долг: купоны ежеквартально, номинал — в конце срока. Доля: дивиденды прогнозные, при распределении прибыли эмитентом; возврат капитала — через продажу доли.</p>
+  </div></section>`;
+}
+
+// ============================================================
+//  ЗАЁМЩИК (Лицо, привлекающее инвестиции)
+// ============================================================
+function vIssuerDash(){
+  const cur=state.issuer.accId;
+  const apps=state.applications.filter(a=>a.issuerId===cur);
+  const published=state.offers.filter(o=>o.ownerIssuerId===cur);
+  const attracted=published.reduce((s,o)=>s+o.raised,0);
+  const lf=state.issuer.legalForm==='ASC'?'АО':'ООО';
+  return scenarioBanner()+`
+  <section class="section"><div class="wrap">
+    <span class="eyebrow">Кабинет ЛПИ · ${esc(state.issuer.name)} · ${lf}</span>
+    <h2 style="margin:8px 0 6px">Мои привлечения капитала</h2>
+    <p class="muted" style="margin:0 0 18px">Подайте заявку → работник платформы проходит скоринг, AML и комплаенс → при положительном решении предложение размещается автоматически, а вам приходит уведомление с условиями и сроком.</p>
+    <div class="acct-row">
+      <div class="card acct"><span>Заявок подано</span><b class="mono">${apps.length}</b><div class="sub2">${apps.filter(a=>a.status==='new').length} на рассмотрении</div></div>
+      <div class="card acct"><span>Размещено</span><b class="mono" style="color:var(--positive)">${published.length}</b><div class="sub2">в витрине инвесторов</div></div>
+      <div class="card acct"><span>Отклонено</span><b class="mono" style="color:var(--critical)">${apps.filter(a=>a.status==='rejected').length}</b><div class="sub2">с указанием причины</div></div>
+      <div class="card acct"><span>Привлечено (демо)</span><b class="mono">${azn(attracted)}</b><div class="sub2">по вашим выпускам</div></div>
+    </div>
+
+    <div style="display:flex;justify-content:space-between;align-items:center;margin:26px 0 6px;gap:10px;flex-wrap:wrap">
+      <h3>Мои заявки</h3>
+      <button class="btn primary sm" data-go="apply">+ Подать заявку</button>
+    </div>
+    <div class="card" style="padding:6px 6px 2px">
+      ${apps.length?`<div class="tscroll"><table class="tbl">
+        <tr><th>Компания / выпуск</th><th>Тип</th><th>Сумма</th><th>Ставка / доля</th><th>Статус</th></tr>
+        ${apps.slice().reverse().map(a=>appRow(a)).join('')}
+      </table></div>`:`<div class="empty">Заявок пока нет. <a style="color:var(--cta);cursor:pointer" data-go="apply">Подать первую →</a></div>`}
+    </div>
+
+    ${published.length?`<h3 style="margin:26px 0 6px">Мои размещённые предложения</h3>
+    <div class="card" style="padding:6px 6px 2px"><div class="tscroll"><table class="tbl">
+      <tr><th>Выпуск</th><th>Тип</th><th>Условия</th><th>Собрано / цель</th><th>Прогресс</th><th>Срок</th><th>Инвесторов</th></tr>
+      ${published.map(o=>`<tr><td><b>${esc(o.company)}</b><div class="tiny">${o.id}</div></td>
+        <td>${o.type==='debt'?'◆ Облигации':'◈ Акции'}</td>
+        <td class="mono">${o.type==='debt'?o.rate+'% · '+o.termMonths+'м':o.equityOffered+'% · '+fmt(o.valuation)+'₼'}</td>
+        <td class="mono">${azn(o.raised)} <span class="tiny">/ ${fmt(o.goal)}</span></td>
+        <td style="min-width:120px"><div class="progress ${o.type==='equity'?'eq':''}"><i style="width:${pct(o)}%"></i></div></td>
+        <td>${o.status==='fulfilled'?'<span class="pill pos">закрыт</span>':o.deadlineDays+' дн.'}</td>
+        <td class="mono">${o.investors}</td></tr>`).join('')}
+    </table></div></div>`:''}
+  </div></section>`;
+}
+function appRow(a){
+  const st={
+    'new':['warn','На рассмотрении'],'review':['warn','На рассмотрении'],
+    'rejected':['crit','Отклонена'],'placed':['pos','Размещено']
+  }[a.status]||['neu',a.status];
+  return `<tr>
+    <td><b>${esc(a.company)}</b><div class="tiny">${esc(a.name)}</div>${a.status==='rejected'&&a.rejectReason?`<div class="tiny" style="color:var(--critical)">✕ ${esc(a.rejectReason)}</div>`:''}${a.status==='placed'?`<div class="tiny" style="color:var(--positive)">✓ в витрине · выпуск ${a.offerId}</div>`:''}</td>
+    <td>${a.type==='debt'?'◆ Облигации':'◈ Акции'}</td>
+    <td class="mono">${azn(a.goal)}</td>
+    <td class="mono">${a.type==='debt'?a.rate+'% · '+a.termMonths+'м':a.equityOffered+'%'}</td>
+    <td><span class="pill ${st[0]}">${st[1]}</span>${a.rating?` <span class="tiny">рейтинг ${a.rating}</span>`:''}</td>
+  </tr>`;
+}
+
+let applyType='debt';
+function vApply(){
+  const isASC=state.issuer.legalForm==='ASC';
+  if(applyType==='equity'&&!isASC)applyType='debt'; // страховка: ООО не может подать на акции
+  const lf=isASC?'АО':'ООО';
+  return scenarioBanner()+`
+  <section class="section"><div class="wrap" style="max-width:840px">
+    <a class="muted" style="font-size:13px;cursor:pointer" data-go="dash">← Мои привлечения</a>
+    <span class="eyebrow" style="display:block;margin-top:10px">Подача заявки · ${esc(state.issuer.name)} (${lf})</span>
+    <h2 style="margin:8px 0 4px">Привлечь финансирование</h2>
+    <p class="muted" style="margin:0 0 20px">Заявка уходит работнику платформы на скоринг, AML и комплаенс. При положительном решении предложение размещается, и вам приходит уведомление с условиями и сроком.</p>
+
+    <div class="type-toggle" style="margin-bottom:${isASC?'18px':'8px'}">
+      <div class="opt ${applyType==='debt'?'sel':''}" data-at="debt"><b>◆ Краудлендинг (облигации)</b><span>Для ООО и АО. Фиксированный купон, без смены формы. Дешевле.</span></div>
+      <div class="opt ${applyType==='equity'?'sel eq':''} ${isASC?'':'locked'}" data-at="equity"><b>◈ Краудинвестинг (акции)${isASC?'':' 🔒'}</b><span>${isASC?'Продажа доли. Только для АО (ваша форма подходит).':'Только для АО. У вас ООО — нажмите, чтобы узнать про реорганизацию.'}</span></div>
+    </div>
+    ${isASC?'':`<div class="legal-note" style="margin-bottom:18px">🔁 <b>Акции могут размещать только действующие АО.</b> Ваша форма — ООО (MMC). Платформа предоставляет услугу реорганизации ООО→АО «под ключ»; до её завершения доступно привлечение через облигации.</div>`}
+
+    <div class="card" style="padding:24px">
+      <div class="hint" style="margin:0 0 16px">Заявитель: <b>${esc(state.issuer.name)}</b> · VÖEN ${esc(state.issuer.voen)} · форма ${state.issuer.legalForm==='ASC'?'АО':'ООО'} (из профиля)</div>
+      <div class="form-grid">
+        <div><label class="tiny">Город</label><div class="field" style="margin-top:4px"><input id="f_city" placeholder="Баку" /></div></div>
+        <div><label class="tiny">Отрасль</label><div class="field" style="margin-top:4px"><input id="f_sector" placeholder="Торговля / производство …" /></div></div>
+        <div><label class="tiny">Название выпуска / проекта</label><div class="field" style="margin-top:4px"><input id="f_name" placeholder="На что привлекаются средства" /></div></div>
+        <div><label class="tiny">Сумма привлечения, ₼</label><div class="field" style="margin-top:4px"><input id="f_goal" type="number" value="150000" /></div></div>
+        <div id="f_dyn1"></div>
+        <div id="f_dyn2"></div>
+        <div><label class="tiny">Годовая выручка, ₼</label><div class="field" style="margin-top:4px"><input id="f_rev" type="number" value="1200000" /></div></div>
+        <div><label class="tiny">Долговая нагрузка, %</label><div class="field" style="margin-top:4px"><input id="f_debt" type="number" value="25" /></div></div>
+        <div><label class="tiny">Лет на рынке</label><div class="field" style="margin-top:4px"><input id="f_years" type="number" value="5" /></div></div>
+        <div><label class="tiny">Обеспечение / защита</label><div class="field" style="margin-top:4px"><input id="f_collat" placeholder="Залог / поручительство / акц. соглашение" /></div></div>
+        <div class="full"><label class="tiny">Описание проекта</label><div class="field" style="margin-top:4px"><textarea id="f_desc" rows="3" placeholder="На что привлекаются средства и как будут возвращены"></textarea></div></div>
+      </div>
+      <div class="secure-note" style="margin-top:14px">🔒 Идентификация бенефициаров через SİMA · AML-скрининг (демо)</div>
+      <button class="btn primary block" id="submitApp" style="margin-top:16px">Подать заявку на скоринг</button>
+    </div>
+  </div></section>`;
+}
+function renderApplyDyn(){
+  const b1=$('#f_dyn1'),b2=$('#f_dyn2'); if(!b1)return;
+  if(applyType==='debt'){
+    b1.innerHTML=`<label class="tiny">Купон, % годовых</label><div class="field" style="margin-top:4px"><input id="f_rate" type="number" value="17" step="0.5" /></div>`;
+    b2.innerHTML=`<label class="tiny">Срок обращения, мес.</label><div class="field" style="margin-top:4px"><input id="f_term" type="number" value="12" /></div>`;
+  }else{
+    b1.innerHTML=`<label class="tiny">Доля в капитале, %</label><div class="field" style="margin-top:4px"><input id="f_equity" type="number" value="8" step="1" /></div>`;
+    b2.innerHTML=`<label class="tiny">Оценка pre-money, ₼</label><div class="field" style="margin-top:4px"><input id="f_val" type="number" value="3000000" /></div>
+      <label class="tiny" style="margin-top:10px;display:block">Прогноз дивидендов, % / год</label><div class="field" style="margin-top:4px"><input id="f_div" type="number" value="0" step="1" /></div>`;
+  }
+}
+function submitApp(){
+  const me=currentAcc('issuer');
+  if(me&&me.status==='blocked')return toast('Аккаунт ЛПИ отключён по требованию ЦБА — подача заявок недоступна');
+  if(me&&me.status==='frozen')return toast('Средства/операции ЛПИ заморожены по требованию ЦБА — подача заявок недоступна');
+  const g=id=>$('#'+id)?$('#'+id).value.trim():'';
+  const isASC=state.issuer.legalForm==='ASC';
+  if(applyType==='equity'&&!isASC){openReorgOffer();return;}
+  const goal=parseFloat(g('f_goal'))||0;
+  if(goal<10000)return toast('Минимальная сумма привлечения — 10 000 ₼');
+  const a={id:uid('APP'),type:applyType,
+    company:state.issuer.name,voen:state.issuer.voen,legalForm:state.issuer.legalForm,issuerId:state.issuer.accId,
+    city:g('f_city')||'Баку',sector:g('f_sector')||'—',
+    name:g('f_name')||'Привлечение финансирования',desc:g('f_desc'),
+    goal,collateral:g('f_collat')||'—',
+    revenueYr:parseFloat(g('f_rev'))||0,debtLoad:parseFloat(g('f_debt'))||0,
+    yearsOnMarket:parseFloat(g('f_years'))||0,amlFlag:false,kycDone:true,
+    status:'new',ts:Date.now()};
+  if(applyType==='debt'){a.rate=parseFloat(g('f_rate'))||17;a.termMonths=parseFloat(g('f_term'))||12;}
+  else{a.equityOffered=parseFloat(g('f_equity'))||8;a.valuation=parseFloat(g('f_val'))||1000000;a.projDividend=parseFloat(g('f_div'))||0;}
+  state.applications.push(a);
+  logAction(a.issuerId,'Подача заявки на привлечение',(a.type==='debt'?'◆ Облигации · ':'◈ Акции · ')+azn(a.goal)+' · '+a.name);
+  notify('staff','Новая заявка на размещение: '+a.company,
+    (a.type==='debt'?'◆ Облигации · ':'◈ Акции · ')+azn(a.goal)+' · '+(a.type==='debt'?a.rate+'% · '+a.termMonths+' мес.':a.equityOffered+'% капитала')+'. Требуется скоринг и комплаенс.',
+    {type:'newapp'});
+  modalOpen(`<div style="text-align:center">
+    <div class="success-check">✓</div><h3>Заявка отправлена</h3>
+    <p class="muted" style="font-size:14px">«${esc(a.company)}» поступила работнику платформы на скоринг, AML и комплаенс. Решение и условия размещения придут вам уведомлением. Можете посмотреть обработку в роли «Работник платформы».</p>
+    <div style="display:flex;gap:10px;margin-top:18px">
+      <button class="btn ghost block" id="mDash">Мои заявки</button>
+      <button class="btn primary block" id="mStaff">В роль работника →</button>
+    </div></div>`);
+  $('#mDash').onclick=()=>{modalClose();setView('dash');};
+  $('#mStaff').onclick=()=>{modalClose();setRole('staff');setView('queue');};
+  toast('Заявка подана ✓');
+}
+
+// Услуга реорганизации ООО→АО (для акций от ООО)
+function openReorgOffer(){
+  modalOpen(`<h3>🔁 Акции — только для АО</h3>
+    <p class="muted" style="font-size:13.5px;margin-top:4px">Долевое привлечение (выпуск акций) в силу закона доступно только акционерным обществам (АО). Ваша компания — <b>ООО (MMC)</b>.</p>
+    <div class="legal-note" style="margin-top:12px">Платформа предлагает услугу <b>реорганизации ООО → АО «под ключ»</b>: подготовка устава и эмиссионных документов, регистрация в ЦБА и НДЦ, сопровождение. Пока идёт реорганизация — можно привлечь средства через <b>облигации</b>.</div>
+    <div style="display:flex;flex-direction:column;gap:10px;margin-top:16px">
+      <button class="btn pos block" id="reorgReq">Заказать реорганизацию ООО→АО</button>
+      <button class="btn primary block" id="reorgDebt">Привлечь через облигации</button>
+      <button class="btn ghost block" id="reorgCancel">Отмена</button>
+    </div>`);
+  $('#reorgCancel').onclick=modalClose;
+  $('#reorgReq').onclick=()=>{
+    notify('staff','Запрос услуги: реорганизация ООО→АО','Компания «'+esc(state.issuer.name)+'» запросила реорганизацию в АО для долевого привлечения.',{type:'reorg'});
+    modalClose();toast('Заявка на реорганизацию принята — менеджер свяжется (демо)');
+  };
+  $('#reorgDebt').onclick=()=>{applyType='debt';modalClose();renderView();};
+}
+
+// ============================================================
+//  РАБОТНИК ПЛАТФОРМЫ (скоринг, одобрение/отказ)
+// ============================================================
+function vStaffQueue(){
+  const q=state.applications.filter(a=>a.status==='new'||a.status==='review');
+  const placed=state.applications.filter(a=>a.status==='placed').length;
+  const rejected=state.applications.filter(a=>a.status==='rejected').length;
+  const volume=q.reduce((s,a)=>s+a.goal,0);
+  return scenarioBanner()+`
+  <section class="section"><div class="wrap">
+    <span class="eyebrow">Кабинет работника платформы · ${state.staff.dept}</span>
+    <h2 style="margin:8px 0 6px">Очередь заявок на размещение</h2>
+    <p class="muted" style="margin:0 0 18px">Проверьте профиль заёмщика, изучите автоматический скоринг и вынесите решение: одобрить с присвоением рейтинга или отклонить.</p>
+    <div class="kpi-mini">
+      <div class="k"><b class="mono" style="color:var(--warn)">${q.length}</b><span>в очереди на рассмотрение</span></div>
+      <div class="k"><b class="mono">${azn(volume)}</b><span>объём на модерации</span></div>
+      <div class="k"><b class="mono" style="color:var(--positive)">${placed}</b><span>размещено</span></div>
+      <div class="k"><b class="mono" style="color:var(--critical)">${rejected}</b><span>отклонено</span></div>
+    </div>
+    <div class="card" style="padding:6px 6px 2px">
+      ${q.length?`<div class="tscroll"><table class="tbl">
+        <tr><th>Заявитель</th><th>Тип</th><th>Сумма</th><th>Условия</th><th>Скоринг</th><th>AML/KYC</th><th></th></tr>
+        ${q.map(a=>{const s=computeScore(a);return `<tr class="rowlink" data-review="${a.id}">
+          <td><b>${a.company}</b><div class="tiny">${a.sector} · ${a.city} · VÖEN ${a.voen}</div></td>
+          <td>${a.type==='debt'?'◆ Облиг.':'◈ Акции'}</td>
+          <td class="mono">${azn(a.goal)}</td>
+          <td class="mono">${a.type==='debt'?a.rate+'% · '+a.termMonths+'м':a.equityOffered+'%'}</td>
+          <td><b class="mono" style="color:${scoreColor(s.total)}">${s.total}</b> <span class="tiny">${s.rating}</span></td>
+          <td>${a.amlFlag?'<span class="pill crit">⚠ AML-флаг</span>':'<span class="pill pos">✓ чисто</span>'}</td>
+          <td style="text-align:right"><button class="btn ghost sm" data-review="${a.id}">Рассмотреть →</button></td>
+        </tr>`;}).join('')}
+      </table></div>`:`<div class="empty">Очередь пуста. Переключитесь в роль «Заёмщик» и подайте заявку — она появится здесь.</div>`}
+    </div>
+  </div></section>`;
+}
+
+function vReview(id){
+  const a=findApp(id);
+  if(!a)return `<section class="section"><div class="wrap"><p>Заявка не найдена. <a style="color:var(--cta);cursor:pointer" data-go="queue">← в очередь</a></p></div></section>`;
+  const s=computeScore(a); const isDebt=a.type==='debt';
+  const c=computeStages(a,s);
+  const decided=a.status==='rejected'||a.status==='placed';
+  return `<section class="section"><div class="wrap">
+    <a class="muted" style="font-size:13px;cursor:pointer" data-go="queue">← Очередь заявок</a>
+    <div class="queue-grid" style="margin-top:14px">
+      <div>
+        <div style="display:flex;gap:10px;align-items:center;margin-bottom:8px">${typePill(a.type)}
+          ${decided?`<span class="pill ${a.status==='rejected'?'crit':'pos'}">${a.status==='rejected'?'Отклонена':'Размещено'}</span>`:'<span class="pill warn">На рассмотрении</span>'}</div>
+        <h2>${esc(a.company)}</h2>
+        <p class="muted" style="margin:6px 0 0">${esc(a.sector)} · ${esc(a.city)} · VÖEN ${esc(a.voen)} · форма ${a.legalForm==='ASC'?'АО':'ООО'}</p>
+
+        <div class="card panel" style="margin-top:18px;padding:22px">
+          <h3>${esc(a.name)}</h3>
+          <p class="muted" style="font-size:14px">${esc(a.desc)||'—'}</p>
+          <div class="kv">
+            <div class="item"><span>Сумма привлечения</span><b class="mono">${azn(a.goal)}</b></div>
+            ${isDebt?`<div class="item"><span>Купон / срок</span><b>${a.rate}% · ${a.termMonths} мес.</b></div>`
+                    :`<div class="item"><span>Доля / оценка</span><b>${a.equityOffered}% · ${fmt(a.valuation)} ₼</b></div>`}
+            <div class="item"><span>Годовая выручка</span><b class="mono">${azn(a.revenueYr)}</b></div>
+            <div class="item"><span>Долговая нагрузка</span><b class="mono">${a.debtLoad}%</b></div>
+            <div class="item"><span>Лет на рынке</span><b>${a.yearsOnMarket}</b></div>
+            <div class="item"><span>Обеспечение</span><b style="font-size:13px">${esc(a.collateral)}</b></div>
+          </div>
+        </div>
+
+        <div class="card panel" style="margin-top:16px;padding:22px">
+          <h3 style="margin-bottom:6px">Обязательные стадии допуска к размещению</h3>
+          <p class="tiny" style="margin:0 0 6px">Требования закона о краудфандинге и надзора ЦБА. Размещение возможно только при пройденных обязательных стадиях (★).</p>
+          ${c.stages.map((st,i)=>`<div class="stage">
+            <div class="sn ${st.status}">${st.status==='ok'?'✓':st.status==='warn'?'~':'!'}</div>
+            <div><div class="st-title">${i+1}. ${st.title} ${st.mandatory?'<span class="tiny" style="color:var(--cta)">★ обязат.</span>':''}</div>
+              <div class="st-sub">${st.sub}</div></div>
+          </div>`).join('')}
+          <div class="legal-note">Идентификация — SİMA · подписание — Asan İmza · расчёты — банк-агент и НДЦ по DVP T+3 · охлаждение 7 дней. В демо шаги показаны как имитация.</div>
+        </div>
+      </div>
+
+      <div>
+        <div class="card score-panel">
+          <div class="tiny" style="letter-spacing:.1em">АВТОМАТИЧЕСКИЙ СКОРИНГ</div>
+          <div class="gauge">
+            <div class="ring" style="background:conic-gradient(${scoreColor(s.total)} ${s.total*3.6}deg, var(--track) 0)">
+              <div style="width:74px;height:74px;border-radius:50%;background:var(--surface);display:grid;place-items:center">
+                <div><div class="val" style="color:${scoreColor(s.total)}">${s.total}</div></div>
+              </div>
+            </div>
+            <div><div class="tiny">Кредитный рейтинг</div><div style="font-size:30px;font-weight:800">${s.rating}</div><div class="tiny">из 100 баллов</div></div>
+          </div>
+          ${s.factors.map(f=>`<div class="factor"><div class="fr"><span>${f.k}</span><b class="mono" style="color:${scoreColor(f.v)}">${f.v}</b></div>
+            <div class="bar"><i style="width:${f.v}%;background:${scoreColor(f.v)}"></i></div></div>`).join('')}
+          <div class="reco ${s.band}"><b>Рекомендация системы:</b> ${s.verdict}</div>
+
+          ${decided?`<div style="margin-top:16px">
+            ${a.status==='rejected'?`<div class="reco crit"><b>Отклонено.</b> ${esc(a.rejectReason)||''}</div>`
+              :`<div class="reco ok"><b>Размещено.</b> Рейтинг ${a.rating}. Выпуск ${a.offerId} в витрине, срок ${a.deadlineDays} дн. Уведомления отправлены ЛПИ и инвесторам.</div>`}
+          </div>`:`
+          ${!c.canApprove?`<div class="reco crit" style="margin-top:6px"><b>Блокеры допуска:</b> ${c.blockers.join('; ')}.</div>`:''}
+          <div style="display:flex;gap:10px;margin-top:16px">
+            <button class="btn danger block" id="rejectBtn">Отклонить</button>
+            <button class="btn pos block" id="approveBtn" ${c.canApprove?'':'disabled'}>Одобрить и разместить</button>
+          </div>
+          ${a.amlFlag?`<div style="margin-top:10px"><button class="btn ghost sm block" id="clearAml">Отметить AML-проверку пройденной (демо)</button></div>`:''}
+          <div class="secure-note" style="margin-top:8px">Решение фиксируется в журнале модерации (демо)</div>`}
+        </div>
+      </div>
+    </div>
+  </div></section>`;
+}
+
+// Одобрение = размещение. Работник задаёт срок; предложение публикуется, уходят уведомления.
+function openPlacement(id){
+  const a=findApp(id); if(!a)return;
+  const s=computeScore(a);
+  const cond=a.type==='debt'?`${a.rate}% годовых · срок ${a.termMonths} мес.`:`${a.equityOffered}% капитала · оценка ${fmt(a.valuation)} ₼${a.projDividend?' · дивиденды ~'+a.projDividend+'%':''}`;
+  modalOpen(`<h3>Размещение инвестиционного предложения</h3>
+    <p class="muted" style="font-size:13px;margin-top:2px">${esc(a.company)} · рейтинг ${s.rating}</p>
+    <div style="margin:14px 0">
+      <div class="calc-line"><span>Инструмент</span><b>${a.type==='debt'?'◆ Облигации':'◈ Акции'}</b></div>
+      <div class="calc-line"><span>Сумма выпуска</span><b class="mono">${azn(a.goal)}</b></div>
+      <div class="calc-line"><span>Условия</span><b>${cond}</b></div>
+    </div>
+    <div class="field"><label>Срок размещения (сбора), дней</label><input id="plDays" type="number" value="30" min="7" step="1" /></div>
+    <div class="sima"><div class="logo-s">✓</div><div><b>Присвоить рейтинг ${s.rating} и разместить</b><div class="tiny">Уведомления уйдут ЛПИ и всем инвесторам</div></div></div>
+    <div style="display:flex;gap:10px">
+      <button class="btn ghost block" id="plCancel">Отмена</button>
+      <button class="btn pos block" id="plOk">Разместить предложение</button>
+    </div>`);
+  $('#plCancel').onclick=modalClose;
+  $('#plOk').onclick=()=>{const d=Math.max(7,parseInt($('#plDays').value)||30);placeOffer(a,d,s.rating);};
+}
+function placeOffer(a,days,rating){
+  const o={id:a.offerId||uid(a.type==='debt'?'AZ-2026':'AZ-EQ-2026'),type:a.type,company:a.company,voen:a.voen,city:a.city,sector:a.sector,
+    name:a.name,short:a.desc||a.name,goal:a.goal,raised:0,
+    minInvest:a.type==='debt'?100:500,rating,collateral:a.collateral,
+    status:'published',deadlineDays:days,startDate:new Date(TODAY),investors:0,ownerIssuerId:a.issuerId,highlight:'Новое размещение'};
+  if(a.type==='debt'){o.rate=a.rate;o.termMonths=a.termMonths;}
+  else{o.equityOffered=a.equityOffered;o.valuation=a.valuation;o.projDividend=a.projDividend||0;}
+  state.offers.unshift(o);
+  a.status='placed'; a.rating=rating; a.offerId=o.id; a.deadlineDays=days;
+  logAction(a.issuerId,'Предложение размещено платформой',o.id+' · '+azn(a.goal)+' · рейтинг '+rating+' · срок '+days+' дн.');
+  const cond=a.type==='debt'?`купон ${a.rate}% годовых, срок ${a.termMonths} мес.`:`${a.equityOffered}% капитала, оценка ${fmt(a.valuation)} ₼`;
+  // уведомление ЛПИ (владельцу заявки)
+  notify('issuer:'+a.issuerId,'Ваше предложение размещено 🚀',
+    `«${a.company}» опубликовано в витрине. Сумма ${azn(a.goal)}, ${cond}. Срок сбора — ${days} дн. Рейтинг ${rating}.`,{type:'placed',offerId:o.id});
+  // уведомление всем инвесторам
+  notify('investors','Новое предложение: '+a.company,
+    `${a.type==='debt'?'◆ Облигации':'◈ Акции'} · цель ${azn(a.goal)} · ${cond} · сбор ${days} дн.`,{type:'placed',offerId:o.id});
+  modalOpen(`<div style="text-align:center">
+    <div class="success-check">🚀</div><h3>Предложение размещено</h3>
+    <p class="muted" style="font-size:14px">«${esc(a.company)}» опубликовано в витрине. Уведомления отправлены <b>ЛПИ</b> и <b>всем инвесторам</b> платформы (см. 🔔). Переключитесь в роль «Инвестор», чтобы увидеть его.</p>
+    <div style="display:flex;gap:10px;margin-top:18px">
+      <button class="btn ghost block" id="mQ">В очередь</button>
+      <button class="btn primary block" id="mInv">В роль инвестора →</button>
+    </div></div>`);
+  $('#mQ').onclick=()=>{modalClose();setView('queue');};
+  $('#mInv').onclick=()=>{modalClose();setRole('investor');setView(a.type==='debt'?'lending':'investing');};
+  toast('Предложение размещено ✓');
+}
+function rejectApp(id){
+  const a=findApp(id); if(!a)return;
+  modalOpen(`<h3>Отклонить заявку</h3>
+    <p class="muted" style="font-size:13px;margin-top:2px">«${a.company}». Укажите причину — она будет видна заёмщику.</p>
+    <div class="field"><label>Причина отказа</label>
+      <select id="rejReason">
+        <option>Высокая долговая нагрузка</option>
+        <option>Недостаточное обеспечение</option>
+        <option>AML: непройденная проверка бенефициаров</option>
+        <option>Сумма ниже порога целесообразности</option>
+        <option>Недостаточная история / срок на рынке</option>
+      </select></div>
+    <div style="display:flex;gap:10px;margin-top:16px">
+      <button class="btn ghost block" id="rCancel">Отмена</button>
+      <button class="btn danger block" id="rOk">Отклонить</button>
+    </div>`);
+  $('#rCancel').onclick=modalClose;
+  $('#rOk').onclick=()=>{a.status='rejected';a.rejectReason=$('#rejReason').value;
+    if(a.issuerId&&/^iss/.test(a.issuerId))notify('issuer:'+a.issuerId,'Заявка отклонена ⛔','«'+esc(a.company)+'»: '+a.rejectReason+'. Вы можете доработать условия и подать повторно.',{type:'rejected'});
+    modalClose();toast('Заявка отклонена');setView('queue');};
+}
+function clearAml(id){const a=findApp(id);if(!a)return;a.amlFlag=false;toast('AML-проверка отмечена пройденной');renderView();}
+
+function vRegistry(){
+  const list=state.offers;
+  return `<section class="section"><div class="wrap">
+    <span class="eyebrow">Реестр предложений</span>
+    <h2 style="margin:8px 0 6px">Все размещённые выпуски</h2>
+    <p class="muted" style="margin:0 0 16px">Сводный реестр размещённых предложений под надзором платформы: действующие и состоявшиеся.</p>
+    <div class="card" style="padding:6px 6px 2px"><div class="tscroll"><table class="tbl">
+      <tr><th>Выпуск</th><th>Эмитент</th><th>Тип</th><th>Рейтинг</th><th>Условия</th><th>Собрано / цель</th><th>Инвесторов</th><th>Статус</th></tr>
+      ${list.map(o=>`<tr>
+        <td class="mono">${o.id}</td>
+        <td><b>${esc(o.company)}</b><div class="tiny">${esc(o.sector)}</div></td>
+        <td>${o.type==='debt'?'◆ Облигации':'◈ Акции'}</td>
+        <td>${o.rating}</td>
+        <td class="mono">${o.type==='debt'?o.rate+'% · '+o.termMonths+'м':o.equityOffered+'%'}</td>
+        <td class="mono">${azn(o.raised)} <span class="tiny">/ ${fmt(o.goal)}</span></td>
+        <td class="mono">${o.investors}</td>
+        <td>${o.status==='fulfilled'?'<span class="pill pos">Состоялось</span>':'<span class="pill warn">Действует</span>'}</td>
+      </tr>`).join('')}
+    </table></div></div>
+  </div></section>`;
+}
+
+// ---------- Надзор: пользователи (инвесторы и ЛПИ) ----------
+function vUsers(){
+  const invs=accounts.filter(a=>a.role==='investor');
+  const isss=accounts.filter(a=>a.role==='issuer');
+  const totalBal=invs.reduce((s,a)=>s+(a.balance||0),0);
+  const frozen=accounts.filter(a=>a.status==='frozen').length;
+  const blocked=accounts.filter(a=>a.status==='blocked').length;
+  const invRow=a=>{const sm=statusMeta(a.status);const act=accActivity(a.id);
+    return `<tr class="rowlink" data-user="${a.id}">
+      <td><b>${esc(a.name)}</b><div class="tiny">логин ${esc(a.login)} · FIN ${esc(a.fin||'—')}</div></td>
+      <td class="mono">${azn(a.balance||0)}</td>
+      <td><span class="status-badge ${a.status||'active'}">${sm[1]}</span></td>
+      <td class="mono">${act.length}</td>
+      <td class="tiny">${act[0]?esc(act[0].action)+' · '+relTime(act[0].ts):'—'}</td>
+      <td style="text-align:right"><button class="btn ghost sm" data-user="${a.id}">Досье →</button></td>
+    </tr>`;};
+  const issRow=a=>{const sm=statusMeta(a.status);const act=accActivity(a.id);const off=state.offers.filter(o=>o.ownerIssuerId===a.id);
+    return `<tr class="rowlink" data-user="${a.id}">
+      <td><b>${esc(a.company)}</b><div class="tiny">логин ${esc(a.login)} · VÖEN ${esc(a.voen)}</div></td>
+      <td>${a.legalForm==='ASC'?'АО':'ООО'}</td>
+      <td><span class="status-badge ${a.status||'active'}">${sm[1]}</span></td>
+      <td class="mono">${off.length}</td>
+      <td class="mono">${act.length}</td>
+      <td style="text-align:right"><button class="btn ghost sm" data-user="${a.id}">Досье →</button></td>
+    </tr>`;};
+  return `<section class="section"><div class="wrap">
+    <span class="eyebrow">Пользователи и надзор · ${state.staff.dept}</span>
+    <h2 style="margin:8px 0 6px">Реестр участников платформы</h2>
+    <p class="muted" style="margin:0 0 18px">Балансы, история действий и надзорные меры (заморозка средств, отключение доступа) по требованию Банка Азербайджана (ЦБА).</p>
+    <div class="kpi-mini">
+      <div class="k"><b class="mono">${invs.length}</b><span>инвесторов</span></div>
+      <div class="k"><b class="mono">${azn(totalBal)}</b><span>совокупный баланс</span></div>
+      <div class="k"><b class="mono" style="color:var(--warn)">${frozen}</b><span>заморожено</span></div>
+      <div class="k"><b class="mono" style="color:var(--critical)">${blocked}</b><span>отключено</span></div>
+    </div>
+
+    <h3 style="margin:22px 0 6px">👤 Инвесторы</h3>
+    <div class="card" style="padding:6px 6px 2px"><div class="tscroll"><table class="tbl">
+      <tr><th>Инвестор</th><th>Баланс</th><th>Статус</th><th>Действий</th><th>Последнее действие</th><th></th></tr>
+      ${invs.map(invRow).join('')}
+    </table></div></div>
+
+    <h3 style="margin:22px 0 6px">🏢 ЛПИ (лица, привлекающие инвестиции)</h3>
+    <div class="card" style="padding:6px 6px 2px"><div class="tscroll"><table class="tbl">
+      <tr><th>Компания</th><th>Форма</th><th>Статус</th><th>Выпусков</th><th>Действий</th><th></th></tr>
+      ${isss.map(issRow).join('')}
+    </table></div></div>
+  </div></section>`;
+}
+function vUserDetail(id){
+  const a=acc(id);
+  if(!a)return `<section class="section"><div class="wrap"><p>Пользователь не найден. <a style="color:var(--cta);cursor:pointer" data-go="users">← к списку</a></p></div></section>`;
+  const isInv=a.role==='investor'; const sm=statusMeta(a.status); const act=accActivity(id);
+  const st=a.status||'active';
+  const invOffers=isInv?state.investments.filter(i=>i.investorId===id):[];
+  const issOffers=!isInv?state.offers.filter(o=>o.ownerIssuerId===id):[];
+  return `<section class="section"><div class="wrap">
+    <a class="muted" style="font-size:13px;cursor:pointer" data-go="users">← Пользователи и надзор</a>
+    <div class="queue-grid" style="margin-top:14px">
+      <div>
+        <div style="display:flex;gap:10px;align-items:center;margin-bottom:8px">
+          <span class="pill ${isInv?'debt':'equity'}">${isInv?'👤 Инвестор':'🏢 ЛПИ'}</span>
+          <span class="status-badge ${st}">${sm[1]}</span>
+        </div>
+        <h2>${esc(isInv?a.name:a.company)}</h2>
+        <p class="muted" style="margin:6px 0 0">${isInv?('логин '+esc(a.login)+' · FIN '+esc(a.fin||'—')):('логин '+esc(a.login)+' · '+(a.legalForm==='ASC'?'АО':'ООО')+' · VÖEN '+esc(a.voen))}</p>
+
+        <div class="card panel" style="margin-top:16px;padding:22px">
+          <div class="kv">
+            ${isInv?`<div class="item"><span>Баланс лицевого счёта</span><b class="mono">${azn(a.balance||0)}</b></div>
+              <div class="item"><span>Инвестиций</span><b class="mono">${invOffers.length}</b></div>
+              <div class="item"><span>Вложено</span><b class="mono">${azn(invOffers.reduce((s,i)=>s+i.sum,0))}</b></div>
+              <div class="item"><span>KYC / SİMA</span><b style="color:var(--positive)">Пройден</b></div>`
+            :`<div class="item"><span>Размещено выпусков</span><b class="mono">${issOffers.length}</b></div>
+              <div class="item"><span>Привлечено</span><b class="mono">${azn(issOffers.reduce((s,o)=>s+o.raised,0))}</b></div>
+              <div class="item"><span>Контактное лицо</span><b style="font-size:13px">${esc(a.contact||'—')}</b></div>
+              <div class="item"><span>KYC бенефициаров</span><b style="color:var(--positive)">Пройден</b></div>`}
+          </div>
+        </div>
+
+        <div class="card panel" style="margin-top:16px;padding:22px">
+          <h3 style="margin-bottom:6px">История действий</h3>
+          ${act.length?`<ul class="timeline">${act.map(l=>`<li><span class="dotc"></span>
+            <div class="ta">${esc(l.action)}</div><div class="td">${esc(l.detail)}</div><div class="tt">${dfmt(new Date(l.ts))} · ${relTime(l.ts)}</div></li>`).join('')}</ul>`
+            :'<p class="muted" style="font-size:13px">Действий пока нет.</p>'}
+        </div>
+      </div>
+
+      <div>
+        <div class="card score-panel">
+          <div class="tiny" style="letter-spacing:.1em">НАДЗОРНЫЕ МЕРЫ · ЦБА</div>
+          <div style="margin:10px 0 6px;display:flex;align-items:center;gap:10px">
+            <span class="status-badge ${st}" style="font-size:13px;padding:5px 12px">${sm[1]}</span>
+          </div>
+          <p class="tiny">Меры применяются по требованию Банка Азербайджана (ЦБА): заморозка движения средств или полное отключение доступа с блокировкой операций.</p>
+          <div style="display:flex;flex-direction:column;gap:10px;margin-top:14px">
+            ${st==='frozen'
+              ? `<button class="btn pos block" data-act="unfreeze" data-id="${id}">Разморозить средства</button>`
+              : `<button class="btn ghost block" data-act="freeze" data-id="${id}" ${st==='blocked'?'disabled':''}>Заморозить средства</button>`}
+            ${st==='blocked'
+              ? `<button class="btn pos block" data-act="unblock" data-id="${id}">Восстановить доступ</button>`
+              : `<button class="btn danger block" data-act="block" data-id="${id}">Отключить аккаунт</button>`}
+          </div>
+          <div class="cba-note">Все действия фиксируются в журнале и в истории пользователя. Пользователь получает уведомление о применённой мере.</div>
+        </div>
+      </div>
+    </div>
+  </div></section>`;
+}
+
+// Надзорные меры по требованию ЦБА
+function cbaMeasure(id,kind){
+  const a=acc(id); if(!a)return;
+  const who=a.role==='investor'?a.name:a.company;
+  const aud=(a.role==='investor'?'investor:':'issuer:')+id;
+  const apply=(status,logTxt,noteTitle,noteBody)=>{
+    a.status=status; persistAccounts();
+    logAction(id,logTxt,'Надзорная мера · Банк Азербайджана (ЦБА)');
+    if(noteTitle)notify(aud,noteTitle,noteBody,{type:'cba'});
+    modalClose(); renderChrome(); renderView();
+    toast(logTxt);
+  };
+  if(kind==='freeze'){
+    modalOpen(`<h3>🔒 Заморозить средства</h3>
+      <p class="muted" style="font-size:13px;margin-top:2px">${esc(who)}. Мера по требованию Банка Азербайджана (ЦБА): движение средств блокируется, доступ к просмотру сохраняется.</p>
+      <div class="field"><label>Основание</label><select id="cbaReason">
+        <option>Предписание ЦБА о заморозке (AML)</option><option>Проверка происхождения средств</option>
+        <option>Судебный/обеспечительный запрет</option><option>Подозрительные операции — расследование</option></select></div>
+      <div style="display:flex;gap:10px;margin-top:16px"><button class="btn ghost block" id="cbaCancel">Отмена</button>
+        <button class="btn pos block" id="cbaOk">Заморозить</button></div>`);
+    $('#cbaCancel').onclick=modalClose;
+    $('#cbaOk').onclick=()=>apply('frozen','Средства заморожены (ЦБА)','Средства заморожены по требованию ЦБА 🔒',
+      'Основание: '+$('#cbaReason').value+'. Операции с движением средств приостановлены. Обратитесь в комплаенс-службу.');
+  }else if(kind==='unfreeze'){
+    apply('active','Заморозка снята','','');
+    // отдельное уведомление о снятии
+    notify(aud,'Заморозка средств снята ✓','Ограничения ЦБА сняты. Операции доступны в полном объёме.',{type:'cba'});
+    renderChrome(); renderView();
+  }else if(kind==='block'){
+    modalOpen(`<h3>⛔ Отключить аккаунт</h3>
+      <p class="muted" style="font-size:13px;margin-top:2px">${esc(who)}. Полное отключение доступа по требованию Банка Азербайджана (ЦБА): вход и любые операции блокируются.</p>
+      <div class="field"><label>Основание</label><select id="cbaReason">
+        <option>Предписание ЦБА об отключении</option><option>Нарушение требований листинга</option>
+        <option>Санкционный/AML-риск</option><option>Прекращение обслуживания по решению регулятора</option></select></div>
+      <div style="display:flex;gap:10px;margin-top:16px"><button class="btn ghost block" id="cbaCancel">Отмена</button>
+        <button class="btn danger block" id="cbaOk">Отключить</button></div>`);
+    $('#cbaCancel').onclick=modalClose;
+    $('#cbaOk').onclick=()=>apply('blocked','Аккаунт отключён (ЦБА)','Аккаунт отключён по требованию ЦБА ⛔',
+      'Основание: '+$('#cbaReason').value+'. Доступ и операции приостановлены. Обратитесь в комплаенс-службу платформы.');
+  }else if(kind==='unblock'){
+    a.status='active'; persistAccounts();
+    logAction(id,'Доступ восстановлен','Снятие меры ЦБА · Банк Азербайджана');
+    notify(aud,'Доступ восстановлен ✓','Ограничения ЦБА сняты, доступ к кабинету восстановлен.',{type:'cba'});
+    renderChrome(); renderView(); toast('Доступ восстановлен');
+  }
+}
+
+// ============================================================
+//  ИНВЕСТИРОВАНИЕ (модал с мок-подписью SİMA) — роль инвестора
+// ============================================================
+function openInvest(o){
+  const me=currentAcc('investor');
+  if(me&&me.status==='blocked')return toast('Аккаунт отключён по требованию ЦБА — операции недоступны');
+  if(me&&me.status==='frozen')return toast('Ваши средства заморожены по требованию ЦБА — инвестирование недоступно');
+  if(o.ownerIssuerId){const em=acc(o.ownerIssuerId);if(em&&em.status&&em.status!=='active')return toast('Эмитент ограничен по требованию ЦБА — приём средств приостановлен');}
+  const sum=parseFloat($('#investSum').value)||0;
+  if(sum<o.minInvest)return toast('Минимум для этого проекта — '+azn(o.minInvest));
+  if(sum>state.investor.balance)return toast('Недостаточно средств. Пополните баланс.');
+  if(sum>remaining(o))return toast('Осталось собрать всего '+azn(remaining(o)));
+  const isDebt=o.type==='debt';
+  const extra=isDebt
+    ?`<div class="calc-line"><span>Купон за срок</span><b style="color:var(--positive)">+${azn(debtInterestTotal(o,sum))}</b></div>`
+    :`<div class="calc-line"><span>Ваша доля</span><b>${equityShare(o,sum).toFixed(3)}%</b></div>`;
+  modalOpen(`<h3>Подтверждение инвестиции</h3>
+    <p class="muted" style="font-size:13px;margin:2px 0 0">${o.company} · ${o.id}</p>
+    <div style="margin:16px 0">
+      <div class="calc-line"><span>Сумма</span><b class="mono">${azn(sum)}</b></div>${extra}
+      <div class="calc-line"><span>Инструмент</span><b>${isDebt?'Облигации — график купонов':'Акции — доля в капитале'}</b></div>
+    </div>
+    <div class="sima"><div class="logo-s">S</div><div><b>Asan İmza / SİMA İmza</b><div class="tiny">Подпишите инвестиционное соглашение (демо)</div></div></div>
+    <div style="display:flex;gap:10px">
+      <button class="btn ghost block" id="mCancel">Отмена</button>
+      <button class="btn primary block" id="mSign">Подписать и инвестировать</button>
+    </div>`);
+  $('#mCancel').onclick=modalClose;
+  $('#mSign').onclick=()=>{
+    $('#modal').innerHTML=`<div style="text-align:center;padding:20px 0"><div class="spinner" style="margin:0 auto 14px"></div>
+      <b>Ожидание подписи…</b><p class="tiny">Введите PIN в приложении SİMA / Asan İmza</p></div>`;
+    setTimeout(()=>finalizeInvest(o,sum,isDebt),1500);
+  };
+}
+function finalizeInvest(o,sum,isDebt){
+  state.investor.balance-=sum;
+  o.raised=Math.min(o.goal,o.raised+sum); o.investors+=1;
+  if(o.raised>=o.goal)o.status='fulfilled';
+  const start=new Date(TODAY);
+  const rec={id:uid('INV'),offerId:o.id,sum,type:o.type,ts:Date.now(),startDate:start,investorId:state.investor.accId,schedule:buildSchedule(o,sum,start)};
+  rec.schedule.forEach(r=>r.paid=false);
+  if(isDebt)rec.expectedReturn=debtInterestTotal(o,sum);
+  else{rec.dividendYr=equityDividendYr(o,sum);rec.shareText=equityShare(o,sum).toFixed(3)+'%';}
+  state.investments.push(rec);
+  const ma=currentAcc('investor'); if(ma)ma.balance=state.investor.balance;
+  logAction(state.investor.accId,isDebt?'Инвестиция в облигации':'Инвестиция в акции',azn(sum)+' · '+o.company+' · '+o.id);
+  $('#modal').innerHTML=`<div style="text-align:center">
+    <div class="success-check">✓</div><h3>Инвестиция оформлена</h3>
+    <p class="muted" style="font-size:14px">${azn(sum)} в «${o.company}». Договор подписан через SİMA (демо). ${isDebt?'Сформирован график купонных выплат.':'Вы стали совладельцем — прогноз дивидендов добавлен.'} Период охлаждения — 7 дней.</p>
+    <div style="display:flex;gap:10px;margin-top:18px">
+      <button class="btn ghost block" id="mBack">К витрине</button>
+      <button class="btn primary block" id="mSched">Открыть график платежей →</button>
+    </div></div>`;
+  $('#mBack').onclick=()=>{modalClose();renderView();};
+  $('#mSched').onclick=()=>{modalClose();setView('schedule');};
+  if($('#balV'))$('#balV').textContent=azn(state.investor.balance);
+  toast('Инвестиция '+azn(sum)+' оформлена ✓');
+}
+
+// ---------- Депозит (связь с банком + СМС-подтверждение) ----------
+function openDeposit(){
+  const a=currentAcc('investor');
+  if(a&&a.status==='blocked')return toast('Аккаунт отключён по требованию ЦБА — операции недоступны');
+  if(a&&a.status==='frozen')return toast('Средства заморожены по требованию ЦБА — пополнение недоступно');
+  depStep1();
+}
+function depStep1(){
+  modalOpen(`<h3>Пополнить лицевой счёт</h3>
+    <p class="muted" style="font-size:13px;margin-top:2px">Средства зачисляются на номинальный счёт платформы в банке-агенте. Подтверждение — код из СМС от банка (демо).</p>
+    <div class="field"><label>Банк-агент</label>
+      <select id="depBank"><option>PASHA Bank</option><option>ABB (Международный банк)</option><option>Kapital Bank</option><option>Azer Türk Bank</option></select></div>
+    <div class="field"><label>Сумма, ₼</label><input id="depSum" type="number" value="1000" step="100" /></div>
+    <div class="secure-note">🔒 Защищённое соединение · 3-D Secure / подпись в приложении банка</div>
+    <div style="display:flex;gap:10px;margin-top:16px">
+      <button class="btn ghost block" id="dCancel">Отмена</button>
+      <button class="btn primary block" id="dNext">Продолжить →</button></div>`);
+  $('#dCancel').onclick=modalClose;
+  $('#dNext').onclick=()=>{
+    const v=parseFloat($('#depSum').value)||0;
+    if(v<=0)return toast('Введите сумму');
+    const bank=$('#depBank').value;
+    $('#modal').innerHTML=`<div style="text-align:center;padding:22px 0"><div class="spinner" style="margin:0 auto 14px"></div>
+      <b>Связь с банком…</b><p class="tiny">${esc(bank)} · формируется запрос на ${azn(v)}</p></div>`;
+    setTimeout(()=>depStepSms(v,bank),1300);
+  };
+}
+function depStepSms(v,bank){
+  const phone='+994 ('+(50+Math.floor(Math.random()*5))+') •••-••-'+String(10+Math.floor(Math.random()*89));
+  modalOpen(`<h3>Подтверждение от банка</h3>
+    <p class="muted" style="font-size:13px;margin-top:2px">${esc(bank)} отправил код на номер <b>${phone}</b>. Введите 4-значный код из СМС (демо — подойдёт любой).</p>
+    <div class="field"><label>Код из СМС</label><input id="depOtp" inputmode="numeric" maxlength="4" placeholder="• • • •" style="letter-spacing:8px;text-align:center;font-size:22px" /></div>
+    <div class="sima"><div class="logo-s">${esc(bank[0])}</div><div><b>Пополнение ${azn(v)}</b><div class="tiny">Номинальный счёт платформы · DVP</div></div></div>
+    <div style="display:flex;gap:10px">
+      <button class="btn ghost block" id="dBack">Назад</button>
+      <button class="btn primary block" id="dConfirm">Подтвердить</button></div>
+    <div class="tiny" style="text-align:center;margin-top:8px;cursor:pointer;color:var(--cta)" id="dResend">Отправить код повторно</div>`);
+  const inp=$('#depOtp'); if(inp)inp.focus&&inp.focus();
+  $('#dBack').onclick=()=>depStep1();
+  $('#dResend').onclick=()=>toast('Код отправлен повторно (демо)');
+  $('#dConfirm').onclick=()=>{
+    const code=($('#depOtp').value||'').replace(/\D/g,'');
+    if(code.length!==4)return toast('Введите 4-значный код из СМС');
+    $('#modal').innerHTML=`<div style="text-align:center;padding:22px 0"><div class="spinner" style="margin:0 auto 14px"></div>
+      <b>Проверка кода и зачисление…</b><p class="tiny">${esc(bank)} · DVP</p></div>`;
+    setTimeout(()=>depDone(v,bank),1200);
+  };
+}
+function depDone(v,bank){
+  state.investor.balance+=v;
+  const a=currentAcc('investor'); if(a)a.balance=state.investor.balance;
+  logAction(state.investor.accId,'Пополнение лицевого счёта','+'+azn(v)+' · банк-агент '+bank+' · СМС-подтверждение');
+  $('#modal').innerHTML=`<div style="text-align:center">
+    <div class="success-check">✓</div><h3>Счёт пополнен</h3>
+    <p class="muted" style="font-size:14px">${azn(v)} зачислено через ${esc(bank)}. Код из СМС подтверждён (демо). Новый баланс: <b>${azn(state.investor.balance)}</b>.</p>
+    <button class="btn primary block" id="dClose" style="margin-top:16px">Готово</button></div>`;
+  $('#dClose').onclick=()=>{modalClose();renderView();};
+  if($('#balV'))$('#balV').textContent=azn(state.investor.balance);
+  toast('Баланс пополнен на '+azn(v)+' ✓');
+}
+
+// ---------- Модал ----------
+function modalOpen(html){$('#modal').innerHTML=html;$('#overlay').classList.add('show');}
+function modalClose(){$('#overlay').classList.remove('show');}
+$('#overlay').addEventListener('click',e=>{if(e.target.id==='overlay')modalClose();});
+
+// ============================================================
+//  BINDINGS
+// ============================================================
+function bindView(r,v){
+  // общий: data-go переходы внутри роли, scenario close
+  document.querySelectorAll('[data-go]').forEach(el=>el.onclick=()=>setView(el.dataset.go));
+  const sc=$('#scClose'); if(sc)sc.onclick=()=>{state.scenarioClosed=true;renderView();};
+
+  if(r==='investor'){
+    if(v==='lending'||v==='investing'){
+      document.querySelectorAll('.vfilter .chip[data-vf]').forEach(el=>el.onclick=()=>{state._vitFilter=el.dataset.vf;renderView();});
+      document.querySelectorAll('.offer[data-open]').forEach(el=>el.onclick=()=>{state._openOffer=el.dataset.open;setView('offer');});
+    }
+    if(v==='offer'){
+      const o=findOffer(state._openOffer); const si=$('#investSum');
+      if(si&&o){renderCalc(o);si.oninput=()=>renderCalc(o);$('#investBtn').onclick=()=>openInvest(o);}
+    }
+  }
+  if(r==='issuer'){
+    if(v==='apply'){
+      renderApplyDyn();
+      document.querySelectorAll('.opt[data-at]').forEach(el=>el.onclick=()=>{
+        if(el.dataset.at==='equity'&&state.issuer.legalForm!=='ASC'){openReorgOffer();return;}
+        applyType=el.dataset.at;renderView();});
+      $('#submitApp').onclick=submitApp;
+    }
+  }
+  if(r==='staff'){
+    if(v==='queue'){
+      document.querySelectorAll('[data-review]').forEach(el=>el.onclick=(e)=>{e.stopPropagation();state._openApp=el.dataset.review;setView('review');});
+    }
+    if(v==='review'){
+      const id=state._openApp;
+      if($('#approveBtn'))$('#approveBtn').onclick=()=>openPlacement(id);
+      if($('#rejectBtn'))$('#rejectBtn').onclick=()=>rejectApp(id);
+      if($('#clearAml'))$('#clearAml').onclick=()=>clearAml(id);
+    }
+    if(v==='users'){
+      document.querySelectorAll('[data-user]').forEach(el=>el.onclick=(e)=>{e.stopPropagation();state._openUser=el.dataset.user;setView('user');});
+    }
+    if(v==='user'){
+      document.querySelectorAll('[data-act]').forEach(el=>el.onclick=()=>cbaMeasure(el.dataset.id,el.dataset.act));
+    }
+  }
+}
+
+// role switch buttons
+document.querySelectorAll('#roleSwitch button').forEach(b=>b.onclick=()=>setRole(b.dataset.role));
+$('#logoHome').onclick=e=>{e.preventDefault();if(isAuthed())setView(NAV[state.role][0][0]);};
+// закрытие колокола по клику вне
+document.addEventListener('click',()=>{if(_bellOpen){_bellOpen=false;renderBell();}});
+
+// ---------- Старт ----------
+initState();
+renderChrome();
+renderView();
+</script>
+</body>
+</html>
